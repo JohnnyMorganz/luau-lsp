@@ -24,6 +24,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `luau-lsp analyze` now reports each module's type errors once. A file that was already checked as a dependency of an earlier analyzed file printed its own type errors again, along with those of every module it requires
 - Studio Plugin: instances moved into an included instance from a non-included instance (e.g. from `CoreGui` into `Workspace`) are now synced
 - The DataModel sent by the Studio Plugin is no longer ignored when no file of the workspace has been opened yet
+- The DataModel sent by the Studio Plugin is no longer dropped when the sourcemap file cannot be parsed (e.g. when it is empty). Every time the sourcemap was reloaded, require paths provided by the Studio Plugin stopped resolving until the next change in Studio
+- An empty list of Studio Plugin changes, which the plugin sends to check the connection, no longer recomputes DataModel types and diagnostics
 - Studio Plugin: the instances synced to file paths with Script Sync are no longer all looked up again on every change, which froze Studio for over a second in places with many synced scripts (around 0.6ms per file). Lookups are reused while the instance's full name is unchanged, and the remaining ones are spread over multiple frames. When connecting, the DataModel is sent before looking up file paths, which are sent once connected
 - VSCode extension: Studio Plugin requests are now forwarded to the language server after it restarts, rather than being dropped until VSCode is restarted. The DataModel is resent to the restarted language server on the next change in Studio ([#1324](https://github.com/JohnnyMorganz/luau-lsp/issues/1324))
 

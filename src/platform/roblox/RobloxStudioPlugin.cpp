@@ -325,6 +325,11 @@ bool RobloxPlatform::onStudioPluginChanges(const json& params)
         return false;
     }
 
+    // The plugin regularly sends an empty list of changes to check that the DataModel of its session is still known
+    auto changes = params.find("changes");
+    if (changes != params.end() && changes->is_array() && changes->empty() && rootSourceNode)
+        return true;
+
     try
     {
         for (const auto& change : params.at("changes"))

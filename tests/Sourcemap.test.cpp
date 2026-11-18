@@ -2110,6 +2110,53 @@ TEST_CASE_FIXTURE(Fixture, "plugin_malformed_full_datamodel_keeps_the_previous_d
     CHECK(platform->rootSourceNode->walkPath("ReplicatedStorage/Assets/Katana"));
 }
 
+TEST_CASE_FIXTURE(Fixture, "plugin_empty_changes_check_the_session")
+{
+    auto platform = dynamic_cast<RobloxPlatform*>(workspace.platform.get());
+    CHECK_FALSE(platform->onStudioPluginChanges(pluginChanges("session-1", json::array())));
+
+    platform->onStudioPluginFullChange(kPluginDataModelWithIds);
+    CHECK(platform->onStudioPluginChanges(pluginChanges("session-1", json::array())));
+    CHECK_FALSE(platform->onStudioPluginChanges(pluginChanges("session-2", json::array())));
+    CHECK(platform->rootSourceNode->walkPath("ReplicatedStorage/Assets/Sword"));
+}
+
+TEST_CASE_FIXTURE(Fixture, "plugin_datamodel_is_kept_when_the_sourcemap_cannot_be_parsed")
+{
+    auto platform = dynamic_cast<RobloxPlatform*>(workspace.platform.get());
+    platform->onStudioPluginFullChange(kPluginDataModelWithIds);
+
+    // e.g. a sourcemap file only containing a UTF-8 byte order mark
+    loadSourcemap("\xEF\xBB\xBF");
+    REQUIRE(platform->rootSourceNode);
+    CHECK(platform->rootSourceNode->walkPath("ReplicatedStorage/Assets/Sword"));
+
+    loadSourcemap(R"({ "name": "game", "className": "DataModel", "children": [)");
+    REQUIRE(platform->rootSourceNode);
+    CHECK(platform->rootSourceNode->walkPath("ReplicatedStorage/Assets/Sword"));
+
+    CHECK(platform->onStudioPluginChanges(pluginChanges("session-1", json::parse(R"([{ "Type": "Update", "Id": 4, "Name": "Katana" }])"))));
+    CHECK(platform->rootSourceNode->walkPath("ReplicatedStorage/Assets/Katana"));
+}
+
+TEST_CASE_FIXTURE(Fixture, "plugin_datamodel_file_paths_resolve_when_the_sourcemap_cannot_be_parsed")
+{
+    auto platform = dynamic_cast<RobloxPlatform*>(workspace.platform.get());
+    platform->onStudioPluginFullChange(json::parse(R"(
+        {
+            "Name": "game",
+            "ClassName": "DataModel",
+            "Children": [{ "Name": "Module", "ClassName": "ModuleScript", "FilePaths": ["src/module.luau"] }]
+        }
+    )"));
+
+    loadSourcemap("");
+    REQUIRE(platform->rootSourceNode);
+    auto moduleNode = platform->rootSourceNode->findChild("Module");
+    REQUIRE(moduleNode);
+    CHECK_EQ((*moduleNode)->filePaths.size(), 1);
+}
+
 TEST_CASE_FIXTURE(Fixture, "handle_request_routes_plugin_changes_request")
 {
     auto platform = dynamic_cast<RobloxPlatform*>(workspace.platform.get());
