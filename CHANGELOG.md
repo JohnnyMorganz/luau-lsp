@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- Added `luau-lsp.sourcemap.writeFromStudioPlugin` to write the DataModel sent by the Studio Plugin to the sourcemap file without enabling `luau-lsp.sourcemap.autogenerate`, which runs Rojo. Projects without a Rojo project file (e.g. using Script Sync) then get a sourcemap for `luau-lsp analyze`, and requires still resolve when Studio is not connected
 - Studio Plugin: DataModel changes are now sent to the language server incrementally. The plugin keeps track of the instances it last sent and only sends what changed, instead of traversing and resending the whole DataModel after every change. This removes the Studio freezes after renaming, reparenting, adding or removing instances in large places. Tracking the DataModel when connecting is also spread over multiple frames. Language clients implementing the companion plugin HTTP server should support the new `POST /changes` endpoint and `$/plugin/changes` request, see the [editor documentation](https://github.com/JohnnyMorganz/luau-lsp/blob/main/editors/README.md#optional-roblox-studio-plugin). The plugin falls back to sending the full DataModel to language clients which do not support it
 
 ### Changed

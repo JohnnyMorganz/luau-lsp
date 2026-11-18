@@ -1066,6 +1066,89 @@ TEST_CASE_FIXTURE(Fixture, "sourcemap_autogenerate_writes_file_when_plugin_info_
     CHECK(hasServerStorage);
 }
 
+static const json kPluginDataModelWithTwoModules = json::parse(R"(
+    {
+        "Name": "game",
+        "ClassName": "DataModel",
+        "Children": [
+            {
+                "Name": "ReplicatedStorage",
+                "ClassName": "ReplicatedStorage",
+                "Children": [
+                    { "Name": "Kept", "ClassName": "ModuleScript", "FilePaths": ["src/kept.luau"] },
+                    { "Name": "Removed", "ClassName": "ModuleScript", "FilePaths": ["src/removed.luau"] }
+                ]
+            }
+        ]
+    }
+)");
+
+TEST_CASE_FIXTURE(Fixture, "sourcemap_write_from_studio_plugin_writes_file_without_autogenerate")
+{
+    client->globalConfig.sourcemap.enabled = true;
+    client->globalConfig.sourcemap.autogenerate = false;
+    client->globalConfig.sourcemap.writeFromStudioPlugin = true;
+
+    auto platform = dynamic_cast<RobloxPlatform*>(workspace.platform.get());
+    // e.g. a sourcemap file only containing a UTF-8 byte order mark
+    auto sourcemapPath = tempDir.write_child("sourcemap.json", "\xEF\xBB\xBF");
+    platform->updateSourceMap();
+
+    platform->onStudioPluginFullChange(kPluginDataModelWithTwoModules);
+
+    auto contents = Luau::FileUtils::readFile(sourcemapPath);
+    REQUIRE(contents);
+    auto written = json::parse(*contents);
+    CHECK_EQ(written["className"], "DataModel");
+    REQUIRE_EQ(written["children"].size(), 1);
+    CHECK_EQ(written["children"][0]["name"], "ReplicatedStorage");
+    CHECK_EQ(written["children"][0]["pluginManaged"], true);
+    CHECK_EQ(written["children"][0]["children"].size(), 2);
+}
+
+TEST_CASE_FIXTURE(Fixture, "sourcemap_is_not_written_from_studio_plugin_by_default")
+{
+    client->globalConfig.sourcemap.enabled = true;
+    client->globalConfig.sourcemap.autogenerate = false;
+
+    auto platform = dynamic_cast<RobloxPlatform*>(workspace.platform.get());
+    auto sourcemapPath = tempDir.write_child("sourcemap.json", "\xEF\xBB\xBF");
+    platform->updateSourceMap();
+
+    platform->onStudioPluginFullChange(kPluginDataModelWithTwoModules);
+
+    CHECK_EQ(Luau::FileUtils::readFile(sourcemapPath), "\xEF\xBB\xBF");
+}
+
+TEST_CASE_FIXTURE(Fixture, "sourcemap_written_from_studio_plugin_prunes_removed_instances_after_reloading")
+{
+    client->globalConfig.sourcemap.enabled = true;
+    client->globalConfig.sourcemap.autogenerate = false;
+    client->globalConfig.sourcemap.writeFromStudioPlugin = true;
+
+    auto platform = dynamic_cast<RobloxPlatform*>(workspace.platform.get());
+    auto sourcemapPath = tempDir.write_child("sourcemap.json", "");
+    platform->updateSourceMap();
+    platform->onStudioPluginFullChange(kPluginDataModelWithTwoModules);
+
+    // e.g. VSCode restarted, and the written sourcemap is loaded before Studio connects again
+    platform->setPluginInfo(nullptr);
+    REQUIRE(platform->updateSourceMap());
+    CHECK(platform->rootSourceNode->walkPath("ReplicatedStorage/Removed"));
+
+    auto withoutRemoved = kPluginDataModelWithTwoModules;
+    withoutRemoved["Children"][0]["Children"].erase(1);
+    platform->onStudioPluginFullChange(withoutRemoved);
+    CHECK(platform->rootSourceNode->walkPath("ReplicatedStorage/Kept"));
+    CHECK_FALSE(platform->rootSourceNode->walkPath("ReplicatedStorage/Removed"));
+
+    auto contents = Luau::FileUtils::readFile(sourcemapPath);
+    REQUIRE(contents);
+    auto written = json::parse(*contents);
+    CHECK_EQ(written["children"][0]["children"].size(), 1);
+    CHECK_EQ(written["children"][0]["children"][0]["name"], "Kept");
+}
+
 TEST_CASE_FIXTURE(Fixture, "plugin_info_updates_file_paths_on_existing_nodes")
 {
     client->globalConfig.diagnostics.strictDatamodelTypes = true;
