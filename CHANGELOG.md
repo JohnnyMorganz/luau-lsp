@@ -12,13 +12,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
-- Sync to upstream Luau 0.742
+- Sync to upstream Luau 0.747
+- **Breaking**: `luau-lsp analyze` now uses the new Luau type solver by default, as upstream Luau no longer treats `LuauSolverV2` as an experimental flag. The language server is also affected when all FFlags are enabled by default. Pass `--flag:LuauSolverV2=false` to keep the old solver
 - Studio Plugin: invalid UTF-8 in instance names is now replaced with U+FFFD (with a warning) rather than skipping the instance, so that its descendants remain available
 - Studio Plugin: requests to a language server on the same machine are no longer compressed, as compressing a large DataModel blocked Studio (183ms for a 10MB DataModel)
 - Studio Plugin: the toolbar button is highlighted while connecting, and connecting is logged in the output
 
 ### Fixed
 
+- `luau-lsp analyze` now reports each module's type errors once. A file that was already checked as a dependency of an earlier analyzed file printed its own type errors again, along with those of every module it requires
 - Studio Plugin: instances moved into an included instance from a non-included instance (e.g. from `CoreGui` into `Workspace`) are now synced
 - The DataModel sent by the Studio Plugin is no longer ignored when no file of the workspace has been opened yet
 - Studio Plugin: the instances synced to file paths with Script Sync are no longer all looked up again on every change, which froze Studio for over a second in places with many synced scripts (around 0.6ms per file). Lookups are reused while the instance's full name is unchanged, and the remaining ones are spread over multiple frames. When connecting, the DataModel is sent before looking up file paths, which are sent once connected
