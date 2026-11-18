@@ -478,4 +478,127 @@ test("disconnecting while resending the full DataModel stops tracking", function
 	manager:unload()
 end)
 
+test("checking the connection does not resend the DataModel the server has", function(context)
+	local _, server, manager = setup(context)
+	assert(manager:connect(), "failed to connect")
+
+	manager:_checkConnection()
+	manager:_checkConnection()
+	assert(manager:isConnected(), "disconnected")
+	assertEqual(server.count("changes"), 2)
+	assertEqual(server.count("full"), 1)
+	manager:unload()
+end)
+
+test("checking the connection resends the DataModel when the server lost it", function(context)
+	local world, server, manager = setup(context)
+	assert(manager:connect(), "failed to connect")
+
+	-- e.g. the language server restarted, and nothing changed in Studio since
+	server.model = nil
+	server.session = nil
+	manager:_checkConnection()
+	server.assertSynced()
+	assertEqual(server.count("full"), 2)
+
+	-- Changes are sent relative to the resent DataModel
+	world.workspace.Model1.Name = "Renamed"
+	manager:sync()
+	server.assertSynced()
+	assertEqual(server.count("full"), 2)
+	manager:unload()
+end)
+
+test("checking the connection reconnects once the server is reachable again", function(context)
+	local world, server, manager = setup(context)
+	assert(manager:connect(), "failed to connect")
+
+	-- e.g. VSCode was closed
+	local function unreachable()
+		error("HttpError: ConnectFail", 0)
+	end
+	server.overrides.changes = unreachable
+	server.overrides["get-file-paths"] = unreachable
+	manager:_checkConnection()
+	assert(not manager:isConnected(), "still connected")
+
+	world.workspace.Model1.Name = "RenamedWhileDisconnected"
+	manager:_checkConnection()
+	assert(not manager:isConnected(), "connected to an unreachable server")
+
+	server.overrides.changes = nil
+	server.overrides["get-file-paths"] = nil
+	server.model = nil
+	manager:_checkConnection()
+	assert(manager:isConnected(), "did not reconnect")
+	server.assertSynced()
+	manager:unload()
+end)
+
+test("checking the connection does not reconnect after disconnecting on request", function(context)
+	local _, server, manager = setup(context)
+	assert(manager:connect(), "failed to connect")
+
+	manager:disconnect()
+	manager:_checkConnection()
+	assert(not manager:isConnected(), "reconnected")
+	assertEqual(server.count("full"), 1)
+	manager:unload()
+end)
+
+test("checking the connection retries reaching the server until connecting first succeeds", function(context)
+	local _, server, manager = setup(context)
+	server.overrides["get-file-paths"] = function()
+		error("HttpError: ConnectFail", 0)
+	end
+	-- e.g. Studio started before VSCode
+	assert(not manager:connect(), "connected to an unreachable server")
+
+	manager:_checkConnection()
+	assertEqual(server.count("get-file-paths"), 2)
+
+	server.overrides["get-file-paths"] = nil
+	manager:_checkConnection()
+	assert(manager:isConnected(), "did not connect")
+	server.assertSynced()
+	manager:unload()
+end)
+
+test("checking the connection waits before reconnecting to a server which fails to connect", function(context)
+	local _, server, manager = setup(context)
+	assert(manager:connect(), "failed to connect")
+
+	-- e.g. the language client is not running
+	server.overrides.changes = function()
+		return response(500, "Internal Server Error")
+	end
+	server.overrides.full = function()
+		return response(500, "Internal Server Error")
+	end
+	manager:_checkConnection()
+	assert(not manager:isConnected(), "still connected")
+	assertEqual(server.count("full"), 2)
+
+	manager:_checkConnection()
+	assertEqual(server.count("full"), 3)
+	manager:_checkConnection()
+	assertEqual(server.count("full"), 3, "reconnected without waiting")
+	manager:unload()
+end)
+
+test("checking the connection stops checking servers which do not support changes", function(context)
+	local _, server, manager = setup(context)
+	server.overrides.changes = function()
+		return response(404, "Not Found")
+	end
+	assert(manager:connect(), "failed to connect")
+
+	manager:_checkConnection()
+	manager:_checkConnection()
+	assert(manager:isConnected(), "disconnected")
+	assertEqual(server.count("changes"), 1)
+	assertEqual(server.count("full"), 1)
+	manager:unload()
+end)
+
 return tests

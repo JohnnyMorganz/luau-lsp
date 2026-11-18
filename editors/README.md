@@ -206,6 +206,9 @@ request. Respond with `200` if the request succeeds. If the request fails (for e
 restarted and no longer has the full tree), respond with `409`: the plugin then sends the full tree again. If the
 endpoint is not implemented, the plugin sends the full tree on every change instead.
 
+While connected, the plugin sends an empty list of changes every 2 seconds to check that the language server still
+has the full tree, so respond with `409` if the session is not the one of the last full tree.
+
 Further Reference:
 
 - https://github.com/JohnnyMorganz/luau-lsp/blob/main/plugin/src/init.server.lua

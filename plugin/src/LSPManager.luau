@@ -19,6 +19,14 @@ LSPManager.__index = LSPManager
 --- How long looking up synced instances may run each frame before yielding to Studio.
 local FRAME_BUDGET_SECONDS = 0.008
 
+--- How often to check that the language server still has the DataModel, or to try reconnecting after losing the
+--- connection.
+local HEARTBEAT_SECONDS = 2
+
+--- How long to wait before trying to reconnect again after the language server was reached but connecting failed,
+--- as every attempt tracks and encodes the whole DataModel.
+local RECONNECT_BACKOFF_SECONDS = 30
+
 --- The instance synced to a file path, as last looked up with InstanceFileSyncService.
 type SyncedInstance = {
 	--- The synced instance, or nil if the file is not synced.
@@ -67,6 +75,15 @@ type LSPManagerData = {
 	_syncedInstances: { [string]: SyncedInstance },
 	--- Whether some file paths have not been looked up yet: connecting sends the DataModel before looking them up.
 	_lookupsPending: boolean,
+	--- Whether to reconnect after losing the connection. Set when connecting, and cleared when disconnecting on
+	--- request.
+	_reconnect: boolean,
+	--- The `os.clock()` time before which reconnecting is not attempted.
+	_reconnectAt: number,
+	--- The error of the last failed request to the language server.
+	_lastError: string?,
+	--- The thread checking the connection every `HEARTBEAT_SECONDS`.
+	_heartbeatThread: thread?,
 	--- Signal fired when connection state changes.
 	onConnectionChanged: Signal.Signal<boolean>,
 }
@@ -98,6 +115,10 @@ function LSPManager.new(settings: Settings.Settings, instanceTracker: InstanceTr
 		_hasSyncedInstances = false,
 		_syncedInstances = {},
 		_lookupsPending = false,
+		_reconnect = false,
+		_reconnectAt = 0,
+		_lastError = nil,
+		_heartbeatThread = nil,
 		onConnectionChanged = Signal.new() :: Signal.Signal<boolean>,
 	}
 	return setmetatable(self, LSPManager)
@@ -142,6 +163,16 @@ function LSPManager.init(self: LSPManager): ()
 			end
 		end
 	end)
+
+	self._heartbeatThread = task.spawn(function()
+		while true do
+			task.wait(HEARTBEAT_SECONDS)
+			local success, result = pcall(self._checkConnection, self)
+			if not success then
+				Log.warn(`Failed to check the connection to the language server: {result}`)
+			end
+		end
+	end)
 end
 
 --- Returns whether the plugin is currently connected to the language server.
@@ -180,6 +211,7 @@ end
 --- @param operation -- Description of the operation that failed.
 --- @param result -- The error result from the HTTP request.
 function LSPManager._logHttpError(self: LSPManager, operation: string, result: any): ()
+	self._lastError = tostring(result)
 	if result == "HttpError: ConnectFail" then
 		if self._silenceServerNotFoundWarning then
 			return
@@ -210,6 +242,7 @@ function LSPManager.connect(self: LSPManager): boolean
 	end
 
 	Log.debug("Connecting to LSP")
+	self._reconnect = true
 	self._connecting = true
 	self._generation += 1
 	local generation = self._generation
@@ -244,10 +277,18 @@ function LSPManager.connect(self: LSPManager): boolean
 	return true
 end
 
---- Disconnects from the language server.
+--- Disconnects from the language server, and stops reconnecting to it.
 --- Stops tracking changes and cancels any pending updates.
 --- @param self -- The LSPManager instance.
 function LSPManager.disconnect(self: LSPManager): ()
+	self._reconnect = false
+	self:_disconnect()
+end
+
+--- Disconnects from the language server, reconnecting once it is reachable again if connected before.
+--- Stops tracking changes and cancels any pending updates.
+--- @param self -- The LSPManager instance.
+function LSPManager._disconnect(self: LSPManager): ()
 	if not self._connected and not self._connecting then
 		return
 	end
@@ -393,7 +434,7 @@ function LSPManager._resync(self: LSPManager, generation: number): boolean
 		-- Server isn't up, don't bother tracking the tree
 		-- since it will fail to send anyway
 		Log.debug("Server failed to respond, cancelling DataModel send")
-		self:disconnect()
+		self:_disconnect()
 		return false
 	end
 	self._hasSyncedInstances = next(filePaths) ~= nil or self._lookupsPending
@@ -431,7 +472,7 @@ function LSPManager.sendFullDMInfo(self: LSPManager, generation: number): boolea
 
 	if not result.ok then
 		self:_logHttpError("Sending DataModel info", result.error)
-		self:disconnect()
+		self:_disconnect()
 		return false
 	end
 
@@ -465,7 +506,7 @@ function LSPManager._syncChanges(self: LSPManager, generation: number): boolean
 		if self._generation ~= generation then
 			return false
 		elseif filePaths == nil then
-			self:disconnect()
+			self:_disconnect()
 			return false
 		end
 		self._hasSyncedInstances = next(filePaths) ~= nil
@@ -475,7 +516,8 @@ function LSPManager._syncChanges(self: LSPManager, generation: number): boolean
 		end
 	end
 
-	if #changes == 0 then
+	-- Without a session, the language server needs the full DataModel even if nothing changed
+	if #changes == 0 and self._session then
 		return true
 	end
 
@@ -492,7 +534,7 @@ function LSPManager._syncChanges(self: LSPManager, generation: number): boolean
 		local statusCode = string.match(result.error, "^(%d+):")
 		if result.error == "HttpError: ConnectFail" then
 			self:_logHttpError("Sending DataModel changes", result.error)
-			self:disconnect()
+			self:_disconnect()
 			return false
 		elseif statusCode == "404" then
 			Log.debug("Language server does not support incremental changes, sending full DataModels instead")
@@ -532,7 +574,7 @@ function LSPManager.sync(self: LSPManager): ()
 			local resyncSuccess, resyncResult = pcall(self._resync, self, generation)
 			if not resyncSuccess and self._generation == generation then
 				Log.warn(`Failed to send the DataModel: {resyncResult}`)
-				self:disconnect()
+				self:_disconnect()
 			end
 		end
 	until self._generation ~= generation or not self._syncRequested
@@ -550,6 +592,61 @@ function LSPManager.deferredSync(self: LSPManager): thread
 	assert(self._sendDebounce, "LSPManager must be initialized before use")
 	Log.debug("Deferring send of DataModel changes")
 	return self._sendDebounce:call()
+end
+
+--- Checks the connection to the language server, called every `HEARTBEAT_SECONDS`.
+--- When connected, checks that the language server still has the DataModel of the session (it is lost when the
+--- language server restarts), and resends it otherwise. When the connection was lost, reconnects once the language
+--- server is reachable again.
+--- @param self -- The LSPManager instance.
+function LSPManager._checkConnection(self: LSPManager): ()
+	assert(self._address, "LSPManager must be initialized before use")
+	if self._connecting or self._syncing ~= nil then
+		return
+	end
+
+	if not self._connected then
+		if not self._reconnect or os.clock() < self._reconnectAt then
+			return
+		end
+
+		Log.debug("Trying to reconnect to the language server")
+		self._lastError = nil
+		self._silenceServerNotFoundWarning = true
+		local connected = self:connect()
+		self._silenceServerNotFoundWarning = false
+
+		-- Unreachable language servers are cheap to retry, but every attempt reaching one tracks the whole DataModel
+		if not connected and self._lastError ~= nil and self._lastError ~= "HttpError: ConnectFail" then
+			self._reconnectAt = os.clock() + RECONNECT_BACKOFF_SECONDS
+		end
+		return
+	end
+
+	-- Language servers which do not support changes are sent the full DataModel on every change instead
+	local session = self._session
+	if not self._supportsChanges or not session then
+		return
+	end
+
+	-- An empty list of changes is accepted only if the language server has the DataModel of the session
+	local generation = self._generation
+	local result = ServerEndpoints.changes(self._address, session, {})
+	if result.ok or self._generation ~= generation or self._session ~= session or self._syncing ~= nil then
+		return
+	end
+
+	local statusCode = string.match(result.error, "^(%d+):")
+	if result.error == "HttpError: ConnectFail" then
+		Log.info("Lost the connection to the language server, reconnecting once it is available")
+		self:_disconnect()
+	elseif statusCode == "404" then
+		self._supportsChanges = false
+	else
+		Log.debug(`Language server does not have the DataModel, resending it: {result.error}`)
+		self._session = nil
+		self:sync()
+	end
 end
 
 --- Clears the DataModel information from the language server.
@@ -577,6 +674,10 @@ end
 --- @param self -- The LSPManager instance.
 function LSPManager.unload(self: LSPManager): ()
 	self:disconnect()
+	if self._heartbeatThread then
+		task.cancel(self._heartbeatThread)
+		self._heartbeatThread = nil
+	end
 	self.onConnectionChanged:destroy()
 	self._instanceTracker:unload()
 	if self._statusChangedConnection then

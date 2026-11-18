@@ -21,6 +21,8 @@ This plugin acts as a bridge between Roblox Studio and an external Luau Language
 2. Alternatively, use the keyboard shortcut via the plugin action
 3. The button is highlighted while connecting, which can take a couple of seconds in large places
 4. The toolbar icon will show a green indicator when connected
+5. Once connected, the plugin reconnects by itself after losing the connection (e.g. when VSCode restarts), until
+   you disconnect with the **Connect** button
 
 ### Configuring Settings
 
@@ -80,6 +82,10 @@ against the DataModel to produce the changes to send.
 The file paths of instances synced with Script Sync are looked up with `InstanceFileSyncService:GetSyncedInstance`,
 which is slow (around 0.6ms per file). `LSPManager` reuses the instance found for a file path while it keeps the same
 full name, and when connecting, sends the DataModel before looking up the file paths it has not looked up yet.
+
+Every 2 seconds, `LSPManager` sends an empty list of changes, which the language server only accepts if it has the
+DataModel of the session. The full DataModel is sent again if it does not (e.g. the language server restarted). If the
+language server cannot be reached, the plugin disconnects and tries to connect again every 2 seconds.
 
 ## Testing
 
