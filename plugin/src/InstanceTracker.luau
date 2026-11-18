@@ -89,7 +89,7 @@ export type InstanceTracker = typeof(setmetatable({} :: InstanceTrackerData, Ins
 --- @param root? -- The root of the tracked tree. Defaults to the DataModel.
 --- @return InstanceTracker -- A new InstanceTracker ready to watch instances.
 function InstanceTracker.new(getIncludeList: () -> { Instance }, root: Instance?): InstanceTracker
-	local self = {
+	local self: InstanceTrackerData = {
 		_root = root or game,
 		_getIncludeList = getIncludeList,
 		_session = nil,
@@ -364,7 +364,7 @@ function InstanceTracker._encode(
 			end)
 		end
 
-		local children = table.create(#childInstances)
+		local children = table.create(#childInstances) :: { types.EncodedInstance }
 		for index, child in childInstances do
 			children[index] = self:_encode(session, child, budget)
 		end
