@@ -27,6 +27,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - The DataModel sent by the Studio Plugin is no longer dropped when the sourcemap file cannot be parsed (e.g. when it is empty). Every time the sourcemap was reloaded, require paths provided by the Studio Plugin stopped resolving until the next change in Studio
 - An empty list of Studio Plugin changes, which the plugin sends to check the connection, no longer recomputes DataModel types and diagnostics
 - Studio Plugin: the instances synced to file paths with Script Sync are no longer all looked up again on every change, which froze Studio for over a second in places with many synced scripts (around 0.6ms per file). Lookups are reused while the instance's full name is unchanged, and the remaining ones are spread over multiple frames. When connecting, the DataModel is sent before looking up file paths, which are sent once connected
+- VSCode extension: the Studio Plugin is now told when sending the full DataModel fails because the language server is not running, rather than considering it sent
 - VSCode extension: Studio Plugin requests are now forwarded to the language server after it restarts, rather than being dropped until VSCode is restarted. The DataModel is resent to the restarted language server on the next change in Studio ([#1324](https://github.com/JohnnyMorganz/luau-lsp/issues/1324))
 
 ## [1.70.1] - 2026-09-27

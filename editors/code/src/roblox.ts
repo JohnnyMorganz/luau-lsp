@@ -406,17 +406,22 @@ const startPluginServer = async () => {
     }),
   );
 
-  app.post("/full", (req, res) => {
+  app.post("/full", async (req, res) => {
     const client = pluginPlatformContext?.client;
     if (!client) {
       return res.sendStatus(500);
     }
 
-    if (req.body.tree) {
-      client.sendNotification("$/plugin/full", req.body.tree);
+    if (!req.body.tree) {
+      return res.sendStatus(400);
+    }
+
+    try {
+      await client.sendNotification("$/plugin/full", req.body.tree);
       res.sendStatus(200);
-    } else {
-      res.sendStatus(400);
+    } catch (err) {
+      // e.g. the language server stopped, so the plugin should not consider the DataModel sent
+      res.status(500).send(err instanceof Error ? err.message : String(err));
     }
   });
 
