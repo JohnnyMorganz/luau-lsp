@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - `luau-lsp analyze` now reports each module's type errors once. A file that was already checked as a dependency of an earlier analyzed file printed its own type errors again, along with those of every module it requires
+- Fixed sibling scripts with the same name in the sourcemap (e.g. `Main.server.luau` and `Main.client.luau` in the same folder) being treated as the same module, which showed the diagnostics, hover and autocomplete of one file in the other ([#1654](https://github.com/JohnnyMorganz/luau-lsp/issues/1654))
 
 ### Changed
 

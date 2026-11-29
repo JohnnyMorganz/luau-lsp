@@ -542,6 +542,49 @@ TEST_CASE_FIXTURE(Fixture, "get_real_path_from_virtual_name")
     CHECK_EQ(workspace.platform->resolveToRealPath("game/MainScript"), workspace.rootUri.resolvePath("Foo/Test.luau"));
 }
 
+TEST_CASE_FIXTURE(Fixture, "sibling_scripts_with_the_same_name_are_different_modules")
+{
+    loadSourcemap(R"(
+        {
+            "name": "Game",
+            "className": "DataModel",
+            "children": [
+                {
+                    "name": "StarterPlayer",
+                    "className": "StarterPlayer",
+                    "children": [
+                        {
+                            "name": "StarterPlayerScripts",
+                            "className": "StarterPlayerScripts",
+                            "children": [
+                                {"name": "Main", "className": "Script", "filePaths": ["Main.server.luau"]},
+                                {"name": "Main", "className": "LocalScript", "filePaths": ["Main.client.luau"]}
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    )");
+
+    auto serverUri = newDocument("Main.server.luau", R"(
+        local x: number = 1
+        print(x)
+    )");
+    auto clientUri = newDocument("Main.client.luau", R"(
+        local x: number = "hello"
+        print(x)
+    )");
+
+    CHECK_NE(workspace.fileResolver.getModuleName(serverUri), workspace.fileResolver.getModuleName(clientUri));
+
+    auto serverDiagnostics = workspace.documentDiagnostics(lsp::DocumentDiagnosticParams{{serverUri}}, nullptr);
+    CHECK_EQ(serverDiagnostics.items.size(), 0);
+
+    auto clientDiagnostics = workspace.documentDiagnostics(lsp::DocumentDiagnosticParams{{clientUri}}, nullptr);
+    CHECK_EQ(clientDiagnostics.items.size(), 1);
+}
+
 TEST_CASE_FIXTURE(Fixture, "sourcemap_path_is_normalised_to_match_root_uri_subchild_with_lower_case_drive_letter")
 {
 #ifdef _WIN32

@@ -26,7 +26,8 @@ Luau::ModuleName WorkspaceFileResolver::getModuleName(const Uri& name) const
     if (name.scheme != "file")
         return name.toString();
 
-    if (auto virtualPath = platform->resolveToVirtualPath(name))
+    // Siblings with the same name share a virtual path that only resolves back to one of them (e.g. `Main.server.luau` and `Main.client.luau`)
+    if (auto virtualPath = platform->resolveToVirtualPath(name); virtualPath && platform->resolveToRealPath(*virtualPath) == name)
         return *virtualPath;
 
     return name.fsPath();
