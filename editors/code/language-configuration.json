@@ -46,6 +46,13 @@
 
   "onEnterRules": [
     {
+      "beforeText": "^(?:(?!--).)*[(,]\\s*function\\s*\\(.*\\)\\s*$",
+      "afterText": "^\\s*\\)",
+      "action": {
+        "indent": "indent"
+      }
+    },
+    {
       "beforeText": "^\\s*(?:local\\s+)?function\\s*[\\w.:]*\\s*\\([^)]*\\)\\s*$",
       "afterText": "^\\s*end\\b",
       "action": {

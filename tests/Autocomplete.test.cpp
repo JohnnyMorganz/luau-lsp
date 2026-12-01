@@ -1455,7 +1455,7 @@ TEST_CASE_FIXTURE(Fixture, "autocomplete_end_inside_of_function_call")
 
     auto [source, marker] = sourceWithMarker(R"(
         call(function()
-        |)
+            |)
     )");
 
     auto uri = newDocument("foo.luau", source);
@@ -1469,7 +1469,7 @@ TEST_CASE_FIXTURE(Fixture, "autocomplete_end_inside_of_function_call")
     auto result = workspace.completion(params, nullptr);
     auto edits = requireEndAutocompletionEdits(client.get(), uri);
     REQUIRE_EQ(edits.size(), 1);
-    CHECK_EQ(edits[0].range, lsp::Range{{marker.line, 0}, {marker.line + 1, 0}});
+    CHECK_EQ(edits[0].range, lsp::Range{marker, {marker.line + 1, 0}});
     CHECK_EQ(edits[0].newText, "\n        end)\n");
 }
 
