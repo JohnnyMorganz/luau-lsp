@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- In Roblox mode, a `.luaurc` alias that chains to the built-in `@game` alias (e.g. `"Shared": "@game/ReplicatedStorage/Shared"`) now resolves through the sourcemap, as it does in Roblox. It previously resolved as a filesystem path and reported "Unknown require" ([#1703](https://github.com/JohnnyMorganz/luau-lsp/issues/1703))
 - `luau-lsp analyze` now reports each module's type errors once. A file that was already checked as a dependency of an earlier analyzed file printed its own type errors again, along with those of every module it requires
 
 ### Changed

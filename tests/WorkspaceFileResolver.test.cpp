@@ -826,6 +826,107 @@ TEST_CASE_FIXTURE(Fixture, "sourcemap_game_alias_from_non_sourcemap_file_respect
     CHECK_EQ(Uri::file(result->name), Uri::file(gameDirModule));
 }
 
+TEST_CASE_FIXTURE(Fixture, "sourcemap_user_alias_chained_to_game_alias_resolves_through_sourcemap")
+{
+    loadSourcemap(SOURCEMAP_FOR_STRING_REQUIRES);
+    loadLuaurc(R"(
+    {
+        "aliases": {
+            "Shared": "@game/ReplicatedStorage/Shared"
+        }
+    }
+    )");
+
+    Luau::ModuleInfo baseContext{"game/ServerScriptService/ServerModule"};
+
+    auto result = workspace.fileResolver.platform->resolveStringRequire(&baseContext, "@Shared/ModuleA", workspace.limits);
+    REQUIRE(result.has_value());
+    CHECK_EQ(result->name, "game/ReplicatedStorage/Shared/ModuleA");
+
+    auto nested = workspace.fileResolver.platform->resolveStringRequire(&baseContext, "@Shared/Nested/DeepModule", workspace.limits);
+    REQUIRE(nested.has_value());
+    CHECK_EQ(nested->name, "game/ReplicatedStorage/Shared/Nested/DeepModule");
+}
+
+TEST_CASE_FIXTURE(Fixture, "sourcemap_user_alias_chained_to_game_alias_without_remainder")
+{
+    loadSourcemap(SOURCEMAP_FOR_STRING_REQUIRES);
+    loadLuaurc(R"(
+    {
+        "aliases": {
+            "ModuleA": "@game/ReplicatedStorage/Shared/ModuleA/"
+        }
+    }
+    )");
+
+    Luau::ModuleInfo baseContext{"game/ServerScriptService/ServerModule"};
+    auto result = workspace.fileResolver.platform->resolveStringRequire(&baseContext, "@ModuleA", workspace.limits);
+
+    REQUIRE(result.has_value());
+    CHECK_EQ(result->name, "game/ReplicatedStorage/Shared/ModuleA");
+}
+
+TEST_CASE_FIXTURE(Fixture, "sourcemap_multi_hop_user_alias_chain_to_game_alias")
+{
+    loadSourcemap(SOURCEMAP_FOR_STRING_REQUIRES);
+    loadLuaurc(R"(
+    {
+        "aliases": {
+            "rs": "@game/ReplicatedStorage",
+            "shared": "@rs/Shared"
+        }
+    }
+    )");
+
+    Luau::ModuleInfo baseContext{"game/ServerScriptService/ServerModule"};
+    auto result = workspace.fileResolver.platform->resolveStringRequire(&baseContext, "@shared/ModuleB", workspace.limits);
+
+    REQUIRE(result.has_value());
+    CHECK_EQ(result->name, "game/ReplicatedStorage/Shared/ModuleB");
+}
+
+TEST_CASE_FIXTURE(Fixture, "sourcemap_user_alias_chained_to_game_alias_from_non_sourcemap_file")
+{
+    loadSourcemap(SOURCEMAP_FOR_STRING_REQUIRES);
+    loadLuaurc(R"(
+    {
+        "aliases": {
+            "shared": "@game/ReplicatedStorage/Shared"
+        }
+    }
+    )");
+
+    auto mainPath = tempDir.touch_child("dist/main.luau");
+
+    Luau::ModuleInfo baseContext{mainPath};
+    auto result = workspace.fileResolver.platform->resolveStringRequire(&baseContext, "@shared/ModuleA", workspace.limits);
+
+    REQUIRE(result.has_value());
+    CHECK_EQ(result->name, "game/ReplicatedStorage/Shared/ModuleA");
+}
+
+TEST_CASE_FIXTURE(Fixture, "sourcemap_user_alias_chained_to_user_defined_game_alias_uses_filesystem")
+{
+    loadSourcemap(SOURCEMAP_FOR_STRING_REQUIRES);
+
+    auto mainPath = tempDir.touch_child("dist/main.luau");
+    auto gameDirModule = tempDir.touch_child("game_alias/MyModule.luau");
+    loadLuaurc(R"(
+    {
+        "aliases": {
+            "game": "game_alias",
+            "mine": "@game"
+        }
+    }
+    )");
+
+    Luau::ModuleInfo baseContext{mainPath};
+    auto result = workspace.fileResolver.platform->resolveStringRequire(&baseContext, "@mine/MyModule", workspace.limits);
+
+    REQUIRE(result.has_value());
+    CHECK_EQ(Uri::file(result->name), Uri::file(gameDirModule));
+}
+
 TEST_CASE_FIXTURE(Fixture, "sourcemap_self_alias_from_non_sourcemap_file_falls_back_to_filesystem")
 {
     // `@self` needs the requirer, so a file outside the sourcemap keeps the filesystem behaviour.
