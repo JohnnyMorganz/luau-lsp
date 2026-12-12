@@ -837,7 +837,7 @@ TEST_CASE_FIXTURE(Fixture, "skip_self_as_first_parameter_on_method_definitions")
     if (FFlag::LuauSolverV2)
         CHECK_EQ(labelToString(result[0].label), ": unknown");
     else
-        CHECK_EQ(labelToString(result[0].label), ": a");
+        CHECK_EQ(labelToString(result[0].label), ": T");
     CHECK_EQ(result[0].kind, lsp::InlayHintKind::Type);
     CHECK_EQ(result[0].tooltip, std::nullopt);
     CHECK_EQ(result[0].paddingLeft, false);
@@ -847,7 +847,7 @@ TEST_CASE_FIXTURE(Fixture, "skip_self_as_first_parameter_on_method_definitions")
     if (FFlag::LuauSolverV2)
         CHECK_EQ(result[0].textEdits[0].newText, ": unknown");
     else
-        CHECK_EQ(result[0].textEdits[0].newText, ": a");
+        CHECK_EQ(result[0].textEdits[0].newText, ": T");
     CHECK_EQ(result[0].textEdits[0].range, lsp::Range{{2, 30}, {2, 30}});
 }
 
