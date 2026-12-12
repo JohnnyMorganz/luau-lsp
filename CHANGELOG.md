@@ -18,9 +18,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - Fixed files and directories whose paths are 260 characters or longer being inaccessible on Windows, which caused requires to those files to fail to resolve ([#1581](https://github.com/JohnnyMorganz/luau-lsp/issues/1581))
-
-### Fixed
-
 - Fixed `luau-lsp analyze` erroring with `server not yet received configuration for diagnostics` when a sourcemap is enabled with other settings that enable workspace diagnostics.
 
 ## [1.70.1] - 2026-09-27
