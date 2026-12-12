@@ -546,9 +546,9 @@ const startLanguageServer = async (context: vscode.ExtensionContext) => {
   platformContext.client = client;
 
   // Register commands
-  client.onNotification("$/command", (params) => {
-    vscode.commands.executeCommand(params.command, params.data);
-  });
+  client.onNotification("$/command", (params) =>
+    utils.executeServerCommand(params.command, params.data),
+  );
 
   clientDisposables.push(
     vscode.commands.registerCommand(

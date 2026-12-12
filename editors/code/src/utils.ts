@@ -24,3 +24,22 @@ export const resolvePath = (mainPath: string): string => {
   }
   return mainPath;
 };
+
+export async function executeServerCommand(
+  command: string,
+  data?: { to?: string },
+): Promise<void> {
+  const editor = vscode.window.activeTextEditor;
+  await vscode.commands.executeCommand(command, data);
+
+  // Moving to the previous blank line resets the caret to the first column.
+  // After end completion, place it after the indentation left by Enter.
+  if (
+    command === "cursorMove" &&
+    data?.to === "prevBlankLine" &&
+    editor &&
+    vscode.window.activeTextEditor === editor
+  ) {
+    await vscode.commands.executeCommand("cursorEnd");
+  }
+}
