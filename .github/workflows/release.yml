@@ -98,6 +98,9 @@ jobs:
 
     name: ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write # Upload release assets
+      id-token: write # Trusted Publishing to the Visual Studio Marketplace
     steps:
       - uses: actions/checkout@v4
         with:
@@ -210,7 +213,7 @@ jobs:
 
       - name: Publish Extension
         working-directory: editors/code
-        run: npx @vscode/vsce publish --pat ${{ secrets.MARKETPLACE_TOKEN }} --target ${{ join(matrix.code-target, ' ') }}
+        run: npx @vscode/vsce publish --oidc --target ${{ join(matrix.code-target, ' ') }}
 
       - name: Publish OpenVSX Extension
         working-directory: editors/code
