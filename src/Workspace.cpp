@@ -154,9 +154,10 @@ static void invalidateDependents(Luau::Frontend& frontend, const Luau::ModuleNam
     frontend.traverseDependents(moduleName,
         [](Luau::SourceNode& sourceNode)
         {
+            bool alreadyInvalid = sourceNode.hasInvalidModuleDependency(false) && sourceNode.hasInvalidModuleDependency(true);
             sourceNode.setInvalidModuleDependency(true, /* forAutocomplete= */ false);
             sourceNode.setInvalidModuleDependency(true, /* forAutocomplete= */ true);
-            return true;
+            return !alreadyInvalid;
         });
 }
 
