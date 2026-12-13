@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.71.0] - 2026-12-13
+
 ### Added
 
 - Added support for requiring `.jsonc` files as modules, matching Rojo. Comments and trailing commas are allowed ([#1457](https://github.com/JohnnyMorganz/luau-lsp/issues/1457))
