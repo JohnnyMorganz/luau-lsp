@@ -142,3 +142,8 @@ cmake --build . --target Luau.LanguageServer.CLI --config Release
 You can build `Luau.LanguageServer.Test` for unit tests.
 Some tests make assumptions about relative file paths.
 When running tests, ensure that your current working directory is set to the root of the repository.
+
+## See also
+
+[Lua Virtualizer](https://www.pelock.com/products/lua-virtualizer) — Luau/Lua virtualizer ([VS Code extension](https://github.com/PELock/Lua-Virtualizer-VSCode-Extension)).
+
