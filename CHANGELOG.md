@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Fixed `textDocument/prepareCallHierarchy` returning no results on a local function declaration when using the new type solver ([#1714](https://github.com/JohnnyMorganz/luau-lsp/issues/1714))
+
 ## [1.71.0] - 2026-12-13
 
 ### Added

@@ -149,6 +149,7 @@ target_sources(Luau.LanguageServer.Test PRIVATE
         tests/CodeAction.test.cpp
         tests/Plugin.test.cpp
         tests/Refactoring.test.cpp
+        tests/CallHierarchy.test.cpp
         src/AnalyzeCli.cpp # For testing
 )
 
