@@ -140,7 +140,8 @@ std::vector<lsp::CallHierarchyItem> WorkspaceFolder::prepareCallHierarchy(
 
     if (auto local = exprOrLocal.getLocal())
     {
-        ty = scope->lookup(local).value_or(nullptr);
+        if (auto localTy = scope->lookup(local))
+            ty = Luau::follow(*localTy);
     }
     else if (auto type = module->astTypes.find(exprOrLocal.getExpr()))
     {
