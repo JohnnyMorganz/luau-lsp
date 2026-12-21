@@ -17,6 +17,26 @@ static lsp::DocumentOnTypeFormattingResult processOnTypeFormatting(Fixture* fixt
     return fixture->workspace.onTypeFormatting(params);
 }
 
+/// Simulates typing in an editor: `before` is the last version of the document that was parsed, and `after` is sent as a change just before formatting
+static lsp::DocumentOnTypeFormattingResult processOnTypeFormattingAfterEdit(
+    Fixture* fixture, const std::string& before, const std::string& after, const lsp::Position& position)
+{
+    // Editors using pull-based diagnostics do not trigger a re-parse when the document changes
+    fixture->client->capabilities.textDocument = lsp::TextDocumentClientCapabilities{};
+    fixture->client->capabilities.textDocument->diagnostic = lsp::DiagnosticClientCapabilities{};
+
+    auto uri = fixture->newDocument("foo.luau", before);
+    fixture->updateDocument(uri, after);
+
+    lsp::DocumentOnTypeFormattingParams params;
+    params.textDocument.uri = uri;
+    params.position = position;
+    params.ch = "{";
+    params.options = {4, true};
+
+    return fixture->workspace.onTypeFormatting(params);
+}
+
 TEST_CASE_FIXTURE(Fixture, "on_type_formatting_disabled_by_default")
 {
     auto [source, marker] = sourceWithMarker(R"(
@@ -236,6 +256,42 @@ TEST_CASE_FIXTURE(Fixture, "on_type_formatting_handles_quote_after_another_unclo
 
     CHECK_EQ(applyEdit(source, edits.value()), R"(
         x = `foo "bar {
+    )");
+}
+
+TEST_CASE_FIXTURE(Fixture, "on_type_formatting_converts_quotes_when_typing_at_end_of_string")
+{
+    client->globalConfig.format.convertQuotes = true;
+    auto [source, marker] = sourceWithMarker(R"(
+        print("aaa {|}")
+    )");
+
+    auto edits = processOnTypeFormattingAfterEdit(this, R"(
+        print("aaa ")
+    )",
+        source, marker);
+    REQUIRE(edits.has_value());
+
+    CHECK_EQ(applyEdit(source, edits.value()), R"(
+        print(`aaa {}`)
+    )");
+}
+
+TEST_CASE_FIXTURE(Fixture, "on_type_formatting_converts_both_quotes_when_typing_in_middle_of_string")
+{
+    client->globalConfig.format.convertQuotes = true;
+    auto [source, marker] = sourceWithMarker(R"(
+        print("aaa {|} bbb")
+    )");
+
+    auto edits = processOnTypeFormattingAfterEdit(this, R"(
+        print("aaa  bbb")
+    )",
+        source, marker);
+    REQUIRE(edits.has_value());
+
+    CHECK_EQ(applyEdit(source, edits.value()), R"(
+        print(`aaa {} bbb`)
     )");
 }
 
