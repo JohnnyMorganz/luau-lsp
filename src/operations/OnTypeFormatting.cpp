@@ -123,6 +123,9 @@ lsp::DocumentOnTypeFormattingResult WorkspaceFolder::onTypeFormatting(const lsp:
 
     auto position = textDocument->convertPosition(params.position);
 
+    // The request is sent right after the triggering character is inserted, so the last parsed AST may be out of date
+    frontend.parse(moduleName);
+
     auto sourceModule = frontend.getSourceModule(moduleName);
     if (!sourceModule)
         return std::nullopt;
