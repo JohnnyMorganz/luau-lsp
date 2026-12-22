@@ -5,6 +5,8 @@
 #include "LSP/IostreamHelpers.hpp"
 #include "Platform/StringRequireAutoImporter.hpp"
 
+#include <algorithm>
+
 static std::optional<lsp::CompletionItem> getItem(const std::vector<lsp::CompletionItem>& items, const std::string& label)
 {
     for (const auto& item : items)
@@ -129,6 +131,177 @@ TEST_CASE_FIXTURE(Fixture, "service_does_not_show_up_in_autocomplete_if_already_
     auto item = getItem(result, "ReplicatedStorage");
     CHECK_NE(item->detail, "Auto-import");
     CHECK_EQ(item->additionalTextEdits.size(), 0);
+}
+
+TEST_CASE_FIXTURE(Fixture, "service_completion_reuses_a_visible_alias")
+{
+    client->globalConfig.completion.imports.enabled = true;
+    std::string code;
+    SUBCASE("module scope")
+    {
+        code = R"(
+            local RS = game:GetService("ReplicatedStorage")
+            local folder = Replicat|
+        )";
+    }
+    SUBCASE("alias inside a function expression")
+    {
+        code = R"(
+            local f = function()
+                local RS = game:GetService("ReplicatedStorage")
+                return Replicat|
+            end
+        )";
+    }
+    SUBCASE("same name in an earlier block")
+    {
+        code = R"(
+            do local RS = game:GetService("Players") end
+            local RS = game:GetService("ReplicatedStorage")
+            local folder = Replicat|
+        )";
+    }
+
+    SUBCASE("full name in a different scope")
+    {
+        code = R"(
+            do local ReplicatedStorage = game:GetService("ReplicatedStorage") end
+            local RS = game:GetService("ReplicatedStorage")
+            local folder = Replicat|
+        )";
+    }
+    SUBCASE("full name declared later")
+    {
+        code = R"(
+            local RS = game:GetService("ReplicatedStorage")
+            local folder = Replicat|
+            local ReplicatedStorage = game:GetService("ReplicatedStorage")
+        )";
+    }
+    SUBCASE("a write through the service still reads its alias")
+    {
+        code = R"(
+            local RS = game:GetService("ReplicatedStorage")
+            Replicat|.Name = "Storage"
+        )";
+    }
+    auto [source, marker] = sourceWithMarker(code);
+    auto uri = newDocument("foo.luau", source);
+    lsp::CompletionParams params;
+    params.textDocument = lsp::TextDocumentIdentifier{uri};
+    params.position = marker;
+
+    auto item = getItem(workspace.completion(params, nullptr), "ReplicatedStorage");
+    REQUIRE(item);
+    CHECK_EQ(item->insertText, "RS");
+    CHECK(item->additionalTextEdits.empty());
+}
+
+TEST_CASE_FIXTURE(Fixture, "service_completion_does_not_redirect_writes_or_duplicate_a_visible_name")
+{
+    client->globalConfig.completion.imports.enabled = true;
+    std::string expression;
+    SUBCASE("assignment")
+    {
+        expression = "Replicat| = nil";
+    }
+    SUBCASE("multiple assignment")
+    {
+        expression = "x, Replicat| = 1, nil";
+    }
+    SUBCASE("compound assignment")
+    {
+        expression = "Replicat| += 1";
+    }
+    SUBCASE("function declaration")
+    {
+        expression = "function Replicat|() end";
+    }
+    SUBCASE("full name already in scope")
+    {
+        expression = "local function f(ReplicatedStorage) return Replicat| end";
+    }
+
+    auto [source, marker] = sourceWithMarker("local RS = game:GetService(\"ReplicatedStorage\")\n" + expression);
+    auto uri = newDocument("foo.luau", source);
+    lsp::CompletionParams params;
+    params.textDocument = lsp::TextDocumentIdentifier{uri};
+    params.position = marker;
+
+    auto result = workspace.completion(params, nullptr);
+    CHECK(std::none_of(result.begin(), result.end(),
+        [](const auto& item)
+        {
+            return item.label == "ReplicatedStorage" && item.insertText == "RS";
+        }));
+}
+
+TEST_CASE_FIXTURE(Fixture, "service_completion_ignores_unusable_aliases")
+{
+    client->globalConfig.completion.imports.enabled = true;
+    std::string code;
+    SUBCASE("out of scope")
+    {
+        code = R"(
+            do local RS = game:GetService("ReplicatedStorage") end
+            local folder = Replicat|
+        )";
+    }
+    SUBCASE("shadowed at the end of an unfinished function")
+    {
+        code = R"(local RS = game:GetService("ReplicatedStorage")
+            local function f(RS) return Replicat|)";
+    }
+    SUBCASE("written from a closure")
+    {
+        code = R"(
+            local RS = game:GetService("ReplicatedStorage")
+            local reset = function() RS = nil end
+            local folder = Replicat|
+        )";
+    }
+    SUBCASE("shadowed by a parameter")
+    {
+        code = R"(
+            local RS = game:GetService("ReplicatedStorage")
+            local function get(RS)
+                return Replicat|
+            end
+        )";
+    }
+    SUBCASE("declared later")
+    {
+        code = R"(
+            local folder = Replicat|
+            local RS = game:GetService("ReplicatedStorage")
+        )";
+    }
+    SUBCASE("reassigned")
+    {
+        code = R"(
+            local RS = game:GetService("ReplicatedStorage")
+            RS = nil
+            local folder = Replicat|
+        )";
+    }
+    SUBCASE("dynamic service name")
+    {
+        code = R"(
+            local RS = game:GetService(name)
+            local folder = Replicat|
+        )";
+    }
+
+    auto [source, marker] = sourceWithMarker(code);
+    auto uri = newDocument("foo.luau", source);
+    lsp::CompletionParams params;
+    params.textDocument = lsp::TextDocumentIdentifier{uri};
+    params.position = marker;
+
+    auto item = getItem(workspace.completion(params, nullptr), "ReplicatedStorage");
+    REQUIRE(item);
+    CHECK_EQ(item->insertText, "ReplicatedStorage");
+    CHECK_EQ(item->additionalTextEdits.size(), 1);
 }
 
 TEST_CASE_FIXTURE(Fixture, "service_does_not_show_up_in_autocomplete_if_not_in_includes_list")

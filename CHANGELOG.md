@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Completing a Roblox service by its full name now reuses an existing local alias instead of inserting a duplicate `game:GetService` declaration ([#1450](https://github.com/JohnnyMorganz/luau-lsp/issues/1450))
+
 ## [1.71.0] - 2026-12-13
 
 ### Added

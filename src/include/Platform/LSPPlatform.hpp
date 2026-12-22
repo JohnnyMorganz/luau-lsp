@@ -99,8 +99,9 @@ public:
         return std::nullopt;
     }
 
-    virtual void handleSuggestImports(const TextDocument& textDocument, const Luau::SourceModule& module, const ClientConfiguration& config,
-        size_t hotCommentsLineNumber, bool completingTypeReferencePrefix, std::vector<lsp::CompletionItem>& items);
+    virtual void handleSuggestImports(const TextDocument& textDocument, const Luau::SourceModule& module, const Luau::Scope& scope,
+        Luau::Position position, const ClientConfiguration& config, size_t hotCommentsLineNumber, bool completingTypeReferencePrefix,
+        std::vector<lsp::CompletionItem>& items);
 
     virtual void handleSignatureHelp(
         const TextDocument& textDocument, const Luau::SourceModule& module, Luau::Position position, lsp::SignatureHelp& signatureHelp)
