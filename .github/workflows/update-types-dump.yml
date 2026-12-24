@@ -10,17 +10,13 @@ on:
     paths:
       - "scripts/dumpRobloxTypes.py"
 
+permissions:
+  contents: read
+
 jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
-      - name: Generate App Token
-        id: generate_token
-        uses: actions/create-github-app-token@v1
-        with:
-          app-id: ${{ secrets.TYPES_GENERATOR_APP_ID }}
-          private-key: ${{ secrets.TYPES_GENERATOR_PRIVATE_KEY }}
-
       - name: Checkout
         uses: actions/checkout@v4
         with:
@@ -46,6 +42,18 @@ jobs:
         run: |
           cd scripts
           python extractLuauDocs.py
+
+      # Minted as late as possible, and scoped to just what the PR steps need.
+      # Automatically revoked when the job finishes.
+      - name: Generate App Token
+        id: generate_token
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.TYPES_GENERATOR_APP_ID }}
+          private-key: ${{ secrets.TYPES_GENERATOR_PRIVATE_KEY }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+          permission-pull-requests: write
 
       - name: Create Pull Request
         id: create_pull_request

@@ -5,6 +5,9 @@ on:
     tags: ["*"]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 env:
   MACOSX_DEPLOYMENT_TARGET: "10.15"
 
@@ -12,6 +15,8 @@ jobs:
   create-release:
     name: Create Release
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # Create draft release
     outputs:
       upload_url: ${{ steps.create_release.outputs.upload_url }}
     steps:
@@ -42,6 +47,8 @@ jobs:
     needs: ["create-release"]
     name: Build Roblox Studio Plugin
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # Upload release assets
     steps:
       - uses: actions/checkout@v4
       - uses: ok-nick/setup-aftman@v0.4.2

@@ -3,6 +3,9 @@ name: Upload Companion Plugin (Manual)
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   upload-plugin:
     name: Upload Roblox Studio Plugin

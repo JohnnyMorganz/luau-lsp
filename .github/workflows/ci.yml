@@ -9,6 +9,9 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 env:
   MACOSX_DEPLOYMENT_TARGET: "10.15"
 
