@@ -184,8 +184,9 @@ public:
 
     std::optional<lsp::CompletionItemKind> handleEntryKind(const Luau::AutocompleteEntry& entry) override;
 
-    void handleSuggestImports(const TextDocument& textDocument, const Luau::SourceModule& module, const ClientConfiguration& config,
-        size_t hotCommentsLineNumber, bool completingTypeReferencePrefix, std::vector<lsp::CompletionItem>& items) override;
+    void handleSuggestImports(const TextDocument& textDocument, const Luau::SourceModule& module, const Luau::Scope& scope, Luau::Position position,
+        const ClientConfiguration& config, size_t hotCommentsLineNumber, bool completingTypeReferencePrefix,
+        std::vector<lsp::CompletionItem>& items) override;
 
     lsp::WorkspaceEdit computeOrganiseServicesEdit(const lsp::DocumentUri& uri);
     void handleCodeAction(const lsp::CodeActionParams& params, std::vector<lsp::CodeAction>& items) override;

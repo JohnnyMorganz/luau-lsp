@@ -269,7 +269,11 @@ void WorkspaceFolder::suggestImports(const Luau::ModuleName& moduleName, const L
     if (!sourceModule || !module)
         return;
 
-    auto scope = Luau::findScopeAtPosition(*module, position);
+    // Scope ranges are half-open. At EOF an unfinished block can end exactly at the cursor.
+    auto scopePosition = position;
+    if (sourceModule->root && scopePosition == sourceModule->root->location.end && scopePosition.column > 0)
+        --scopePosition.column;
+    auto scope = Luau::findScopeAtPosition(*module, scopePosition);
     if (!scope)
         return;
 
@@ -283,7 +287,8 @@ void WorkspaceFolder::suggestImports(const Luau::ModuleName& moduleName, const L
             hotCommentsLineNumber = hotComment.location.begin.line + 1U;
     }
 
-    platform->handleSuggestImports(textDocument, *sourceModule, config, hotCommentsLineNumber, completingTypeReferencePrefix, result);
+    platform->handleSuggestImports(
+        textDocument, *sourceModule, *scope, position, config, hotCommentsLineNumber, completingTypeReferencePrefix, result);
 }
 
 static bool canUseSnippets(const lsp::ClientCapabilities& capabilities)
