@@ -772,9 +772,14 @@ std::vector<lsp::CompletionItem> WorkspaceFolder::completion(const lsp::Completi
             frontendOptions,
         };
 
+        // tryFragmentAutocomplete discards the require trace of this module, but the next check of the module reuses the parsed source without
+        // tracing its requires again. Restore the trace afterwards, otherwise that check cannot resolve any requires and misses type errors
+        auto requireTrace = frontend.requireTrace[moduleName];
+
         // It is important to keep the fragmentResult in scope for the whole completion step
         // Otherwise the incremental module may de-allocate leading to a use-after-free when accessing the result ancestry
         fragmentStatusResult = Luau::tryFragmentAutocomplete(frontend, moduleName, position, fragmentContext, stringCompletionCB);
+        frontend.requireTrace[moduleName] = std::move(requireTrace);
         throwIfCancelled(cancellationToken);
         if (fragmentStatusResult.status == Luau::FragmentAutocompleteStatus::Success)
         {
