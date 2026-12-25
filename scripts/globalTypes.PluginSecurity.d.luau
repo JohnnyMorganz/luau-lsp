@@ -10238,7 +10238,7 @@ end
 declare extern type AccessoryDescription extends Instance with
 	AccessoryType: EnumAccessoryType
 	AssetId: number
-	Instance: Instance
+	Instance: Instance?
 	IsLayered: boolean
 	Order: number
 	Position: Vector3
@@ -10272,7 +10272,7 @@ declare extern type ActivityHistoryEventService extends Instance with
 end
 
 declare extern type AdPlacement extends Instance with
-	ActivationInstance: Instance
+	ActivationInstance: Instance?
 	AdFormat: EnumAdFormat
 	PlacementId: number
 	RewardId: string
@@ -10654,7 +10654,7 @@ declare extern type AudioDeviceInput extends Instance with
 	AccessType: EnumAccessModifierType
 	Active: boolean
 	Muted: boolean
-	Player: Player
+	Player: Player?
 	Volume: number
 	WiringChanged: RBXScriptSignal<(boolean, string, Wire, Instance)>
 	function GetConnectedWires(self, pin: string): { Instance }
@@ -10665,7 +10665,7 @@ declare extern type AudioDeviceInput extends Instance with
 end
 
 declare extern type AudioDeviceOutput extends Instance with
-	Player: Player
+	Player: Player?
 	WiringChanged: RBXScriptSignal<(boolean, string, Wire, Instance)>
 	function GetConnectedWires(self, pin: string): { Instance }
 	function GetInputPins(self): { any }
@@ -10701,7 +10701,7 @@ declare extern type AudioEmitter extends Instance with
 	DistanceAttenuationBounds: NumberRange
 	DistanceAttenuationMode: EnumDistanceAttenuationMode
 	OcclusionEnabled: EnumSimulationMode
-	PositionInstance: Instance
+	PositionInstance: Instance?
 	PositionType: EnumEmitterPositionType
 	ReverbEnabled: EnumSimulationMode
 	WiringChanged: RBXScriptSignal<(boolean, string, Wire, Instance)>
@@ -10791,7 +10791,7 @@ declare extern type AudioListener extends Instance with
 	AudioInteractionGroup: string
 	DiffractionEnabled: EnumSimulationMode
 	OcclusionEnabled: EnumSimulationMode
-	PositionInstance: Instance
+	PositionInstance: Instance?
 	PositionType: EnumListenerPositionType
 	ReverbEnabled: EnumSimulationMode
 	WiringChanged: RBXScriptSignal<(boolean, string, Wire, Instance)>
@@ -10970,7 +10970,7 @@ end
 
 declare extern type AudioWindSynthesizer extends Instance with
 	Enabled: boolean
-	PositionInstance: Instance
+	PositionInstance: Instance?
 	PositionType: EnumAudioPositionType
 	Profile: EnumWindSoundProfile
 	Volume: number
@@ -11361,7 +11361,7 @@ declare extern type PlayerGui extends BasePlayerGui with
 		function SetTopbarTransparency(self, transparency: number): nil
 	CurrentScreenOrientation: EnumScreenOrientation
 	ScreenOrientation: EnumScreenOrientation
-	SelectionImageObject: GuiObject
+	SelectionImageObject: GuiObject?
 end
 
 declare extern type StarterGui extends BasePlayerGui with
@@ -11517,7 +11517,7 @@ declare extern type RocketPropulsion extends BodyMover with
 	MaxThrust: number
 	MaxTorque: Vector3
 	ReachedTarget: RBXScriptSignal<()>
-	Target: BasePart
+	Target: BasePart?
 	TargetOffset: Vector3
 	TargetRadius: number
 	ThrustD: number
@@ -11533,7 +11533,7 @@ declare extern type BodyPartDescription extends Instance with
 	BodyPart: EnumBodyPart
 	Color: Color3
 	HeadShape: string
-	Instance: Instance
+	Instance: Instance?
 end
 
 declare extern type BranchService extends Instance with
@@ -11731,7 +11731,7 @@ declare extern type DragDetector extends ClickDetector with
 	MinDragTranslation: Vector3
 	Orientation: Vector3
 	PermissionPolicy: EnumDragDetectorPermissionPolicy
-	ReferenceInstance: Instance
+	ReferenceInstance: Instance?
 	ResponseStyle: EnumDragDetectorResponseStyle
 	Responsiveness: number
 	RestartPhysicalDragReplicate: RBXScriptSignal<Vector3>
@@ -12106,7 +12106,7 @@ end
 
 declare extern type ControlState extends Instance with
 	OnStateChanged: RBXScriptSignal<()>
-	Owner: Player
+	Owner: Player?
 	function AddBoolField(self, name: string, defaultValue: boolean?): nil
 	function AddCFrameField(self, name: string, defaultValue: CFrame?): nil
 	function AddInstanceField(self, name: string): nil
@@ -12211,9 +12211,9 @@ declare extern type CookiesService extends Instance with
 end
 
 declare extern type CoreGuiConfiguration extends Instance with
-	CapturesViewConfiguration: CapturesViewConfiguration
-	PlayerListConfiguration: PlayerListConfiguration
-	SelfViewConfiguration: SelfViewConfiguration
+	CapturesViewConfiguration: CapturesViewConfiguration?
+	PlayerListConfiguration: PlayerListConfiguration?
+	SelfViewConfiguration: SelfViewConfiguration?
 end
 
 declare extern type CorePackages extends Instance with
@@ -12247,7 +12247,7 @@ end
 declare extern type CustomEventReceiver extends Instance with
 	EventConnected: RBXScriptSignal<Instance>
 	EventDisconnected: RBXScriptSignal<Instance>
-	Source: Instance
+	Source: Instance?
 	SourceValueChanged: RBXScriptSignal<number>
 	function GetCurrentValue(self): number
 end
@@ -12447,44 +12447,44 @@ declare extern type DialogChoice extends Instance with
 end
 
 declare extern type DigitsRigDescription extends Instance with
-	Index1: Instance
+	Index1: Instance?
 	Index1TposeAdjustment: CFrame
-	Index2: Instance
+	Index2: Instance?
 	Index2TposeAdjustment: CFrame
-	Index3: Instance
+	Index3: Instance?
 	Index3TposeAdjustment: CFrame
 	IndexRange: Vector3
 	IndexSize: number
-	Middle1: Instance
+	Middle1: Instance?
 	Middle1TposeAdjustment: CFrame
-	Middle2: Instance
+	Middle2: Instance?
 	Middle2TposeAdjustment: CFrame
-	Middle3: Instance
+	Middle3: Instance?
 	Middle3TposeAdjustment: CFrame
 	MiddleRange: Vector3
 	MiddleSize: number
-	Pinky1: Instance
+	Pinky1: Instance?
 	Pinky1TposeAdjustment: CFrame
-	Pinky2: Instance
+	Pinky2: Instance?
 	Pinky2TposeAdjustment: CFrame
-	Pinky3: Instance
+	Pinky3: Instance?
 	Pinky3TposeAdjustment: CFrame
 	PinkyRange: Vector3
 	PinkySize: number
-	Ring1: Instance
+	Ring1: Instance?
 	Ring1TposeAdjustment: CFrame
-	Ring2: Instance
+	Ring2: Instance?
 	Ring2TposeAdjustment: CFrame
-	Ring3: Instance
+	Ring3: Instance?
 	Ring3TposeAdjustment: CFrame
 	RingRange: Vector3
 	RingSize: number
 	Side: EnumDigitsRigDescriptionSide
-	Thumb1: Instance
+	Thumb1: Instance?
 	Thumb1TposeAdjustment: CFrame
-	Thumb2: Instance
+	Thumb2: Instance?
 	Thumb2TposeAdjustment: CFrame
-	Thumb3: Instance
+	Thumb3: Instance?
 	Thumb3TposeAdjustment: CFrame
 	ThumbRange: Vector3
 	ThumbSize: number
@@ -12960,7 +12960,7 @@ declare extern type GuiBase2d extends GuiBase with
 	AbsoluteRotation: number
 	AbsoluteSize: Vector2
 	AutoLocalize: boolean
-	RootLocalizationTable: LocalizationTable
+	RootLocalizationTable: LocalizationTable?
 	SelectionBehaviorDown: EnumSelectionBehavior
 	SelectionBehaviorLeft: EnumSelectionBehavior
 	SelectionBehaviorRight: EnumSelectionBehavior
@@ -12997,15 +12997,15 @@ declare extern type GuiObject extends GuiBase2d with
 	MouseMoved: RBXScriptSignal<(number, number)>
 	MouseWheelBackward: RBXScriptSignal<(number, number)>
 	MouseWheelForward: RBXScriptSignal<(number, number)>
-	NextSelectionDown: GuiObject
-	NextSelectionLeft: GuiObject
-	NextSelectionRight: GuiObject
-	NextSelectionUp: GuiObject
+	NextSelectionDown: GuiObject?
+	NextSelectionLeft: GuiObject?
+	NextSelectionRight: GuiObject?
+	NextSelectionUp: GuiObject?
 	Position: UDim2
 	Rotation: number
 	Selectable: boolean
 	SelectionGained: RBXScriptSignal<EnumGuiNavigationDirection>
-	SelectionImageObject: GuiObject
+	SelectionImageObject: GuiObject?
 	SelectionLost: RBXScriptSignal<EnumGuiNavigationDirection>
 	SelectionOrder: number
 	Size: UDim2
@@ -13032,7 +13032,7 @@ end
 declare extern type GuiButton extends GuiObject with
 	Activated: RBXScriptSignal<(InputObject, number)>
 	AutoButtonColor: boolean
-	HoverHapticEffect: HapticEffect
+	HoverHapticEffect: HapticEffect?
 	Modal: boolean
 	MouseButton1Click: RBXScriptSignal<()>
 	MouseButton1Down: RBXScriptSignal<(number, number)>
@@ -13040,7 +13040,7 @@ declare extern type GuiButton extends GuiObject with
 	MouseButton2Click: RBXScriptSignal<()>
 	MouseButton2Down: RBXScriptSignal<(number, number)>
 	MouseButton2Up: RBXScriptSignal<(number, number)>
-	PressHapticEffect: HapticEffect
+	PressHapticEffect: HapticEffect?
 	SecondaryActivated: RBXScriptSignal<InputObject>
 	Selected: boolean
 	Style: EnumButtonStyle
@@ -13139,7 +13139,7 @@ declare extern type InputActionLabel extends GuiObject with
 	FontFace: Font
 	ImageColor3: Color3
 	ImageTransparency: number
-	InputAction: InputAction
+	InputAction: InputAction?
 	ResolvedImageContent: Content
 	ResolvedText: string
 	TextColor3: Color3
@@ -13220,7 +13220,7 @@ end
 declare extern type TextChannelWindow extends GuiObject with
 	FontFace: Font
 	ShowAvatars: boolean
-	Target: TextChannel
+	Target: TextChannel?
 	UseDefaultFont: boolean
 end
 
@@ -13266,7 +13266,7 @@ end
 
 declare extern type ViewportFrame extends GuiObject with
 	Ambient: Color3
-	CurrentCamera: Camera
+	CurrentCamera: Camera?
 	ImageColor3: Color3
 	ImageTransparency: number
 	LightColor: Color3
@@ -13285,7 +13285,7 @@ end
 
 declare extern type BillboardGui extends LayerCollector with
 	Active: boolean
-	Adornee: Instance
+	Adornee: Instance?
 	AlwaysOnTop: boolean
 	Brightness: number
 	ClipsDescendants: boolean
@@ -13295,7 +13295,7 @@ declare extern type BillboardGui extends LayerCollector with
 	ExtentsOffsetWorldSpace: Vector3
 	LightInfluence: number
 	MaxDistance: number
-	PlayerToHideFrom: Instance
+	PlayerToHideFrom: Instance?
 	Size: UDim2
 	SizeOffset: Vector2
 	StudsOffset: Vector3
@@ -13334,7 +13334,7 @@ end
 
 declare extern type SurfaceGuiBase extends LayerCollector with
 	Active: boolean
-	Adornee: Instance
+	Adornee: Instance?
 	Face: EnumNormalId
 end
 
@@ -13367,11 +13367,11 @@ end
 
 declare extern type FloorWire extends GuiBase3d with
 	CycleOffset: number
-	From: BasePart
+	From: BasePart?
 	StudsBetweenTextures: number
 	Texture: ContentId
 	TextureSize: Vector2
-	To: BasePart
+	To: BasePart?
 	Velocity: number
 	WireRadius: number
 end
@@ -13387,7 +13387,7 @@ declare extern type SelectionBox extends InstanceAdornment with
 end
 
 declare extern type PVAdornment extends GuiBase3d with
-	Adornee: PVInstance
+	Adornee: PVInstance?
 end
 
 declare extern type HandleAdornment extends PVAdornment with
@@ -13500,11 +13500,11 @@ declare extern type SurfaceSelection extends PartAdornment with
 end
 
 declare extern type SelectionLasso extends GuiBase3d with
-	Humanoid: Humanoid
+	Humanoid: Humanoid?
 end
 
 declare extern type SelectionPartLasso extends SelectionLasso with
-	Part: BasePart
+	Part: BasePart?
 end
 
 declare extern type SelectionPointLasso extends SelectionLasso with
@@ -13811,113 +13811,113 @@ declare extern type HumanoidDescription extends Instance with
 end
 
 declare extern type HumanoidRigDescription extends Instance with
-	Chest: Instance
+	Chest: Instance?
 	ChestRangeMax: Vector3
 	ChestRangeMin: Vector3
 	ChestSize: number
 	ChestTposeAdjustment: CFrame
-	HeadBase: Instance
+	HeadBase: Instance?
 	HeadBaseRangeMax: Vector3
 	HeadBaseRangeMin: Vector3
 	HeadBaseSize: number
 	HeadBaseTposeAdjustment: CFrame
-	LeftAnkle: Instance
+	LeftAnkle: Instance?
 	LeftAnkleRangeMax: Vector3
 	LeftAnkleRangeMin: Vector3
 	LeftAnkleSize: number
 	LeftAnkleTposeAdjustment: CFrame
-	LeftClavicle: Instance
+	LeftClavicle: Instance?
 	LeftClavicleRangeMax: Vector3
 	LeftClavicleRangeMin: Vector3
 	LeftClavicleSize: number
 	LeftClavicleTposeAdjustment: CFrame
-	LeftElbow: Instance
+	LeftElbow: Instance?
 	LeftElbowRangeMax: Vector3
 	LeftElbowRangeMin: Vector3
 	LeftElbowSize: number
 	LeftElbowTposeAdjustment: CFrame
-	LeftHip: Instance
+	LeftHip: Instance?
 	LeftHipRangeMax: Vector3
 	LeftHipRangeMin: Vector3
 	LeftHipSize: number
 	LeftHipTposeAdjustment: CFrame
-	LeftKnee: Instance
+	LeftKnee: Instance?
 	LeftKneeRangeMax: Vector3
 	LeftKneeRangeMin: Vector3
 	LeftKneeSize: number
 	LeftKneeTposeAdjustment: CFrame
-	LeftShoulder: Instance
+	LeftShoulder: Instance?
 	LeftShoulderRangeMax: Vector3
 	LeftShoulderRangeMin: Vector3
 	LeftShoulderSize: number
 	LeftShoulderTposeAdjustment: CFrame
-	LeftToeBase: Instance
+	LeftToeBase: Instance?
 	LeftToeBaseRangeMax: Vector3
 	LeftToeBaseRangeMin: Vector3
 	LeftToeBaseSize: number
 	LeftToeBaseTposeAdjustment: CFrame
-	LeftWrist: Instance
+	LeftWrist: Instance?
 	LeftWristRangeMax: Vector3
 	LeftWristRangeMin: Vector3
 	LeftWristSize: number
 	LeftWristTposeAdjustment: CFrame
-	Neck: Instance
+	Neck: Instance?
 	NeckRangeMax: Vector3
 	NeckRangeMin: Vector3
 	NeckSize: number
 	NeckTposeAdjustment: CFrame
 	OriginOffset: CFrame
-	RightAnkle: Instance
+	RightAnkle: Instance?
 	RightAnkleRangeMax: Vector3
 	RightAnkleRangeMin: Vector3
 	RightAnkleSize: number
 	RightAnkleTposeAdjustment: CFrame
-	RightClavicle: Instance
+	RightClavicle: Instance?
 	RightClavicleRangeMax: Vector3
 	RightClavicleRangeMin: Vector3
 	RightClavicleSize: number
 	RightClavicleTposeAdjustment: CFrame
-	RightElbow: Instance
+	RightElbow: Instance?
 	RightElbowRangeMax: Vector3
 	RightElbowRangeMin: Vector3
 	RightElbowSize: number
 	RightElbowTposeAdjustment: CFrame
-	RightHip: Instance
+	RightHip: Instance?
 	RightHipRangeMax: Vector3
 	RightHipRangeMin: Vector3
 	RightHipSize: number
 	RightHipTposeAdjustment: CFrame
-	RightKnee: Instance
+	RightKnee: Instance?
 	RightKneeRangeMax: Vector3
 	RightKneeRangeMin: Vector3
 	RightKneeSize: number
 	RightKneeTposeAdjustment: CFrame
-	RightShoulder: Instance
+	RightShoulder: Instance?
 	RightShoulderRangeMax: Vector3
 	RightShoulderRangeMin: Vector3
 	RightShoulderSize: number
 	RightShoulderTposeAdjustment: CFrame
-	RightToeBase: Instance
+	RightToeBase: Instance?
 	RightToeBaseRangeMax: Vector3
 	RightToeBaseRangeMin: Vector3
 	RightToeBaseSize: number
 	RightToeBaseTposeAdjustment: CFrame
-	RightWrist: Instance
+	RightWrist: Instance?
 	RightWristRangeMax: Vector3
 	RightWristRangeMin: Vector3
 	RightWristSize: number
 	RightWristTposeAdjustment: CFrame
-	Root: Instance
+	Root: Instance?
 	RootRangeMax: Vector3
 	RootRangeMin: Vector3
 	RootSize: number
 	RootTposeAdjustment: CFrame
-	Spine: Instance
+	Spine: Instance?
 	SpineRangeMax: Vector3
 	SpineRangeMin: Vector3
 	SpineSize: number
 	SpineTposeAdjustment: CFrame
-	Waist: Instance
+	Waist: Instance?
 	WaistRangeMax: Vector3
 	WaistRangeMin: Vector3
 	WaistSize: number
@@ -13933,15 +13933,15 @@ declare extern type HumanoidRigDescription extends Instance with
 end
 
 declare extern type IKControl extends Instance with
-	ChainRoot: Instance
+	ChainRoot: Instance?
 	Enabled: boolean
-	EndEffector: Instance
+	EndEffector: Instance?
 	EndEffectorOffset: CFrame
 	Offset: CFrame
-	Pole: Instance
+	Pole: Instance?
 	Priority: number
 	SmoothTime: number
-	Target: Instance
+	Target: Instance?
 	Type: EnumIKControlType
 	Weight: number
 	function GetChainCount(self): number
@@ -14037,8 +14037,8 @@ declare extern type InputBinding extends Instance with
 	Scale: number
 	SecondaryModifier: EnumKeyCode
 	Type: EnumInputBindingType
-	UIButton: GuiButton
-	UIModifier: GuiButton
+	UIButton: GuiButton?
+	UIModifier: GuiButton?
 	Up: EnumKeyCode
 	Vector2Scale: Vector2
 	Vector3Scale: Vector3
@@ -14190,7 +14190,7 @@ end
 declare extern type VelocityMotor extends JointInstance with
 	CurrentAngle: number
 	DesiredAngle: number
-	Hole: Hole
+	Hole: Hole?
 	MaxVelocity: number
 end
 
@@ -14461,7 +14461,7 @@ end
 
 declare extern type MakeupDescription extends Instance with
 	AssetId: number
-	Instance: Instance
+	Instance: Instance?
 	MakeupType: EnumMakeupType
 	Order: number
 	function GetAppliedInstance(self): Instance
@@ -14663,7 +14663,7 @@ declare extern type Mouse extends Instance with
 	Move: RBXScriptSignal<()>
 	Origin: CFrame
 	Target: BasePart
-	TargetFilter: Instance
+	TargetFilter: Instance?
 	TargetSurface: EnumNormalId
 	UnitRay: Ray
 	ViewSizeX: number
@@ -14793,8 +14793,8 @@ end
 
 declare extern type NoCollisionConstraint extends Instance with
 	Enabled: boolean
-	Part0: BasePart
-	Part1: BasePart
+	Part0: BasePart?
+	Part1: BasePart?
 end
 
 declare extern type Noise extends Instance with
@@ -15223,7 +15223,7 @@ end
 
 declare extern type ProceduralModel extends Model with
 	GenerationError: string
-	Generator: ModuleScript
+	Generator: ModuleScript?
 	Size: Vector3
 	function ForceGeneration(self): boolean
 	function WaitForGenerationAsync(self): boolean
@@ -15799,7 +15799,7 @@ declare extern type Player extends Instance with
 	Presence: EnumPlayerPresence
 	RemoteInsert: RBXScriptSignal<(string, Vector3)>
 	ReplicationFocus: Instance?
-	RespawnLocation: SpawnLocation
+	RespawnLocation: SpawnLocation?
 	ScriptSecurityError: RBXScriptSignal<(string, string, string)>
 	SimulationRadius: number
 	SimulationRadiusChanged: RBXScriptSignal<number>
@@ -16172,7 +16172,7 @@ declare extern type ProximityPrompt extends Instance with
 	PromptHidden: RBXScriptSignal<()>
 	PromptShown: RBXScriptSignal<EnumProximityPromptInputType>
 	RequiresLineOfSight: boolean
-	RootLocalizationTable: LocalizationTable
+	RootLocalizationTable: LocalizationTable?
 	Style: EnumProximityPromptStyle
 	TriggerEnded: RBXScriptSignal<Player>
 	Triggered: RBXScriptSignal<Player>
@@ -16925,7 +16925,7 @@ declare extern type CompressorSoundEffect extends SoundEffect with
 	GainMakeup: number
 	Ratio: number
 	Release: number
-	SideChain: Instance
+	SideChain: Instance?
 	Threshold: number
 end
 
@@ -16993,7 +16993,7 @@ declare extern type SoundService extends Instance with
 	DistanceFactor: number
 	DopplerScale: number
 	ListenerCFrame: CFrame
-	ListenerObject: Instance
+	ListenerObject: Instance?
 	ListenerType: EnumListenerType
 	OcclusionEnabled: boolean
 	RespectFilteringEnabled: boolean
@@ -17069,7 +17069,7 @@ declare extern type StarterPlayer extends Instance with
 	LoadCharacterAppearance: boolean
 	LuaCharacterController: EnumCharacterControlMode
 	NameDisplayDistance: number
-	PlaceAvatarRules: Instance
+	PlaceAvatarRules: Instance?
 	UserEmotesEnabled: boolean
 	function GetLoadCharacterLayeredClothing(self): EnumLoadCharacterLayeredClothing
 	function SetLoadCharacterLayeredClothing(self, mode: EnumLoadCharacterLayeredClothing): nil
@@ -17088,9 +17088,9 @@ declare extern type StateMachineDefinition extends Instance with
 end
 
 declare extern type StateMachineTransitionDefinition extends Instance with
-	From: Instance
+	From: Instance?
 	Priority: number
-	To: Instance
+	To: Instance?
 	TransitionId: string
 end
 
@@ -17420,11 +17420,11 @@ end
 
 declare extern type StyleDerive extends Instance with
 	Priority: number
-	StyleSheet: StyleSheet
+	StyleSheet: StyleSheet?
 end
 
 declare extern type StyleLink extends Instance with
-	StyleSheet: StyleSheet
+	StyleSheet: StyleSheet?
 end
 
 declare extern type StyleQuery extends Instance with
@@ -17696,8 +17696,8 @@ declare extern type ChatInputBarConfiguration extends TextChatConfigurations wit
 	IsFocused: boolean
 	KeyboardKeyCode: EnumKeyCode
 	PlaceholderColor3: Color3
-	TargetTextChannel: TextChannel
-	TextBox: TextBox
+	TargetTextChannel: TextChannel?
+	TextBox: TextBox?
 	TextColor3: Color3
 	TextSize: number
 	TextStrokeColor3: Color3
@@ -17724,15 +17724,15 @@ declare extern type ChatWindowConfiguration extends TextChatConfigurations with
 end
 
 declare extern type TextChatMessage extends Instance with
-	BubbleChatMessageProperties: BubbleChatMessageProperties
-	ChatWindowMessageProperties: ChatWindowMessageProperties
+	BubbleChatMessageProperties: BubbleChatMessageProperties?
+	ChatWindowMessageProperties: ChatWindowMessageProperties?
 	MessageId: string
 	Metadata: string
 	PrefixText: string
 	Status: EnumTextChatMessageStatus
 	Text: string
 	TextChannel: TextChannel
-	TextSource: TextSource
+	TextSource: TextSource?
 	Timestamp: DateTime
 	Translation: string
 end
@@ -17754,7 +17754,7 @@ end
 
 declare extern type ChatWindowMessageProperties extends TextChatMessageProperties with
 	FontFace: Font
-	PrefixTextProperties: ChatWindowMessageProperties
+	PrefixTextProperties: ChatWindowMessageProperties?
 	TextColor3: Color3
 	TextSize: number
 	TextStrokeColor3: Color3
@@ -17968,7 +17968,7 @@ declare extern type UIDragDetector extends UIComponent with
 	ActivatedCursorIcon: ContentId
 	ActivatedCursorIconContent: Content
 	BoundingBehavior: EnumUIDragDetectorBoundingBehavior
-	BoundingUI: GuiBase2d
+	BoundingUI: GuiBase2d?
 	CursorIcon: ContentId
 	CursorIconContent: Content
 	DragAxis: Vector2
@@ -17985,7 +17985,7 @@ declare extern type UIDragDetector extends UIComponent with
 	MaxDragTranslation: UDim2
 	MinDragAngle: number
 	MinDragTranslation: UDim2
-	ReferenceUIInstance: GuiObject
+	ReferenceUIInstance: GuiObject?
 	ResponseStyle: EnumUIDragDetectorResponseStyle
 	Selectable: boolean
 	SelectionModeDragSpeed: UDim2
@@ -18502,8 +18502,8 @@ end
 declare extern type WeldConstraint extends Instance with
 	Active: boolean
 	Enabled: boolean
-	Part0: BasePart
-	Part1: BasePart
+	Part0: BasePart?
+	Part1: BasePart?
 end
 
 declare extern type WindowProtocolService extends Instance with
@@ -18511,9 +18511,9 @@ end
 
 declare extern type Wire extends Instance with
 	Connected: boolean
-	SourceInstance: Instance
+	SourceInstance: Instance?
 	SourceName: string
-	TargetInstance: Instance
+	TargetInstance: Instance?
 	TargetName: string
 end
 
