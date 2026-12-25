@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - Sync to upstream Luau 0.751
 
+### Fixed
+
+- VSCode extension: pressing Enter after a keyword such as `do`, `function`, `then` or `repeat` inside a multi-line comment (`--[[ ]]`) no longer indents the next line ([#1644](https://github.com/JohnnyMorganz/luau-lsp/issues/1644))
+
 ## [1.71.0] - 2026-12-13
 
 ### Added
