@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Changed
 
 - Sync to upstream Luau 0.751
+- Clarified in the README that the language server does not run `rojo sourcemap` itself, and which clients do ([#1374](https://github.com/JohnnyMorganz/luau-lsp/issues/1374))
 
 ## [1.71.0] - 2026-12-13
 
