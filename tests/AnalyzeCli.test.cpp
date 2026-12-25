@@ -438,7 +438,7 @@ TEST_CASE("analyze_resolves_game_requires_with_sourcemap")
 
     auto serverModulePath = Uri::file(t.path() + "/src/server/ServerModule.luau").fsPath();
     std::unordered_set<std::string> reportedModules;
-    CHECK(analyzeFile(workspace, serverModulePath, ReportFormat::Default, false, reportedModules));
+    CHECK(analyzeFile(workspace, serverModulePath, ReportFormat::Default, false, reportedModules, false));
 }
 
 TEST_CASE("analyze_resolves_non_mirrored_relative_requires_with_sourcemap")
@@ -479,7 +479,7 @@ TEST_CASE("analyze_resolves_non_mirrored_relative_requires_with_sourcemap")
 
     auto moduleAPath = Uri::file(t.path() + "/packages/core/ModuleA.luau").fsPath();
     std::unordered_set<std::string> reportedModules;
-    CHECK(analyzeFile(workspace, moduleAPath, ReportFormat::Default, false, reportedModules));
+    CHECK(analyzeFile(workspace, moduleAPath, ReportFormat::Default, false, reportedModules, false));
 }
 
 TEST_CASE("analyze_resolves_game_requires_from_file_outside_sourcemap")
@@ -515,7 +515,7 @@ TEST_CASE("analyze_resolves_game_requires_from_file_outside_sourcemap")
 
     auto mainPath = Uri::file(t.path() + "/dist/main.luau").fsPath();
     std::unordered_set<std::string> reportedModules;
-    CHECK(analyzeFile(workspace, mainPath, ReportFormat::Default, false, reportedModules));
+    CHECK(analyzeFile(workspace, mainPath, ReportFormat::Default, false, reportedModules, false));
 }
 
 TEST_CASE("analyze_does_not_report_type_errors_of_already_checked_modules_again")
@@ -543,11 +543,11 @@ TEST_CASE("analyze_does_not_report_type_errors_of_already_checked_modules_again"
     std::unordered_set<std::string> reportedModules;
 
     // Checking top.luau also checks mid.luau and leaf.luau, and reports the type error in leaf.luau
-    CHECK_FALSE(analyzeFile(workspace, topPath, ReportFormat::Default, false, reportedModules));
+    CHECK_FALSE(analyzeFile(workspace, topPath, ReportFormat::Default, false, reportedModules, false));
 
     // The error in leaf.luau was already reported, so it is not reported again
-    CHECK(analyzeFile(workspace, midPath, ReportFormat::Default, false, reportedModules));
-    CHECK(analyzeFile(workspace, leafPath, ReportFormat::Default, false, reportedModules));
+    CHECK(analyzeFile(workspace, midPath, ReportFormat::Default, false, reportedModules, false));
+    CHECK(analyzeFile(workspace, leafPath, ReportFormat::Default, false, reportedModules, false));
 }
 
 TEST_CASE("analyze_reports_lints_of_already_checked_modules")
@@ -568,10 +568,10 @@ TEST_CASE("analyze_reports_lints_of_already_checked_modules")
     setupCliWorkspace(client, workspace);
 
     std::unordered_set<std::string> reportedModules;
-    CHECK(analyzeFile(workspace, topPath, ReportFormat::Default, false, reportedModules));
+    CHECK(analyzeFile(workspace, topPath, ReportFormat::Default, false, reportedModules, false));
 
     // leaf.luau was checked as a dependency of top.luau, but its lints are only reported when it is analyzed
-    CHECK_FALSE(analyzeFile(workspace, leafPath, ReportFormat::Default, false, reportedModules));
+    CHECK_FALSE(analyzeFile(workspace, leafPath, ReportFormat::Default, false, reportedModules, false));
 }
 
 TEST_CASE("analyze_reports_type_errors_of_a_required_module_after_an_internal_compiler_error")
@@ -598,10 +598,54 @@ TEST_CASE("analyze_reports_type_errors_of_a_required_module_after_an_internal_co
     setupCliWorkspace(client, workspace);
 
     std::unordered_set<std::string> reportedModules;
-    analyzeFile(workspace, topPath, ReportFormat::Default, false, reportedModules);
+    analyzeFile(workspace, topPath, ReportFormat::Default, false, reportedModules, false);
 
     // The error in leaf.luau was not reported when checking top.luau failed, so it is reported now
-    CHECK_FALSE(analyzeFile(workspace, leafPath, ReportFormat::Default, false, reportedModules));
+    CHECK_FALSE(analyzeFile(workspace, leafPath, ReportFormat::Default, false, reportedModules, false));
+}
+
+TEST_CASE("analyze_file_succeeds_on_warning_without_fail_on_warnings")
+{
+    TempDir t("analyze_cli_without_fail_on_warnings");
+    auto filePath = t.write_child("test.luau", R"(
+        --!strict
+        local unused: number = 42
+    )");
+    t.write_child("sourcemap.json", R"({
+        "name": "Game",
+        "className": "DataModel",
+        "children": []
+    })");
+
+    CliClient client;
+    initRobloxCliClient(client);
+    WorkspaceFolder workspace(&client, "CLI", Uri::file(t.path()), std::nullopt);
+    setupCliWorkspace(client, workspace);
+    std::unordered_set<std::string> reportedModules;
+
+    CHECK(analyzeFile(workspace, filePath, ReportFormat::Default, false, reportedModules, false));
+}
+
+TEST_CASE("analyze_file_fails_on_warning_with_fail_on_warnings")
+{
+    TempDir t("analyze_cli_with_fail_on_warnings");
+    auto filePath = t.write_child("test.luau", R"(
+        --!strict
+        local unused: number = 42
+    )");
+    t.write_child("sourcemap.json", R"({
+        "name": "Game",
+        "className": "DataModel",
+        "children": []
+    })");
+
+    CliClient client;
+    initRobloxCliClient(client);
+    WorkspaceFolder workspace(&client, "CLI", Uri::file(t.path()), std::nullopt);
+    setupCliWorkspace(client, workspace);
+    std::unordered_set<std::string> reportedModules;
+
+    CHECK_FALSE(analyzeFile(workspace, filePath, ReportFormat::Default, false, reportedModules, true));
 }
 
 TEST_SUITE_END();

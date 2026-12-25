@@ -28,8 +28,8 @@ struct FilePathInformation
 
 FilePathInformation getFilePath(const WorkspaceFileResolver* fileResolver, const std::string& moduleName);
 
-bool analyzeFile(
-    WorkspaceFolder& workspace, const std::string& path, ReportFormat format, bool annotate, std::unordered_set<std::string>& reportedModules);
+bool analyzeFile(WorkspaceFolder& workspace, const std::string& path, ReportFormat format, bool annotate,
+    std::unordered_set<std::string>& reportedModules, bool failOnWarnings);
 std::vector<std::string> getFilesToAnalyze(const std::vector<std::string>& paths, WorkspaceFolder* workspace = nullptr);
 void applySettings(const std::string& settingsContents, CliClient& client);
 int startAnalyze(const argparse::ArgumentParser& program);
