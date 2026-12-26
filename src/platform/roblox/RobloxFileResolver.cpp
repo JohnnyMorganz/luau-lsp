@@ -64,11 +64,12 @@ std::optional<std::string> RobloxPlatform::readSourceCode(const Luau::ModuleName
     if (!source)
         return std::nullopt;
 
-    if (path.extension() == ".json")
+    if (path.extension() == ".json" || path.extension() == ".jsonc")
     {
         try
         {
-            source = "--!strict\nreturn " + jsonValueToLuau(json::parse(*source));
+            const auto jsonSource = path.extension() == ".jsonc" ? jsoncToJson(*source) : *source;
+            source = "--!strict\nreturn " + jsonValueToLuau(json::parse(jsonSource));
         }
         catch (const std::exception& e)
         {
@@ -128,6 +129,28 @@ static Luau::ModuleInfo joinVirtualPath(const std::string& base, const std::stri
     return Luau::ModuleInfo{base + "/" + remainder};
 }
 
+// Expands user-defined aliases whose value is another alias (e.g. `"shared": "@game/ReplicatedStorage/Shared"`)
+// until the require starts with an alias that `.luaurc` does not define. Returns nullopt if the chain reaches an
+// alias whose value is a filesystem path, or loops.
+static std::optional<std::string> expandUserAliasChain(std::string requiredString, const Luau::Config& config)
+{
+    std::unordered_set<std::string> visited;
+    while (auto alias = parseAliasRequire(requiredString))
+    {
+        const auto* aliasInfo = config.aliases.find(alias->name);
+        if (!aliasInfo)
+            return requiredString;
+        if (!Luau::startsWith(aliasInfo->value, "@") || !visited.insert(alias->name).second)
+            return std::nullopt;
+
+        std::string value = aliasInfo->value;
+        while (!value.empty() && (value.back() == '/' || value.back() == '\\'))
+            value.pop_back();
+        requiredString = alias->remainder.empty() ? value : value + "/" + alias->remainder;
+    }
+    return std::nullopt;
+}
+
 std::optional<Luau::ModuleInfo> RobloxPlatform::resolveStringRequire(
     const Luau::ModuleInfo* context, const std::string& requiredString, const Luau::TypeCheckLimits& limits)
 {
@@ -138,6 +161,18 @@ std::optional<Luau::ModuleInfo> RobloxPlatform::resolveStringRequire(
     {
         const auto& luauConfig = fileResolver->getConfig(context->name, limits);
         const bool userDefined = luauConfig.aliases.find(alias->name) != nullptr;
+
+        // A user-defined alias that chains to `@game` (e.g. `"shared": "@game/ReplicatedStorage/Shared"`) resolves
+        // through the sourcemap like `@game` itself, matching Roblox's runtime.
+        if (userDefined && rootSourceNode)
+        {
+            if (auto expanded = expandUserAliasChain(requiredString, luauConfig))
+            {
+                auto expandedAlias = parseAliasRequire(*expanded);
+                if (expandedAlias && expandedAlias->name == kGameAlias)
+                    return joinVirtualPath(rootSourceNode->virtualPath, expandedAlias->remainder);
+            }
+        }
 
         // `@game` is absolute: it is rooted at the DataModel and reads nothing from the requirer.
         // Resolve it before the filesystem fallback, so a file that the sourcemap does not cover

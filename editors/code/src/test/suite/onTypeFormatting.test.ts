@@ -48,7 +48,11 @@ suite("OnTypeFormatting Middleware Test Suite", () => {
     });
   });
 
-  suite("onTypeFormattingMiddleware integration", () => {
+  suite("onTypeFormattingMiddleware integration", function () {
+    // Opening the first editor can be slow on cold CI runners (macOS/Windows),
+    // which exceeds mocha's default 2s timeout
+    this.timeout(30000);
+
     let document: vscode.TextDocument;
     let editor: vscode.TextEditor;
 
