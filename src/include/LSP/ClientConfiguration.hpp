@@ -25,9 +25,11 @@ struct ClientRobloxSourcemapConfiguration
     bool includeNonScripts = true;
     // The sourcemap file name
     std::string sourcemapFile = "sourcemap.json";
+    /// Whether the DataModel sent by the Studio Plugin should be written to the sourcemap file, even when `autogenerate` is disabled
+    bool writeFromStudioPlugin = false;
 };
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
-    ClientRobloxSourcemapConfiguration, enabled, autogenerate, rojoProjectFile, includeNonScripts, sourcemapFile);
+    ClientRobloxSourcemapConfiguration, enabled, autogenerate, rojoProjectFile, includeNonScripts, sourcemapFile, writeFromStudioPlugin);
 
 struct ClientTypesConfiguration
 {
