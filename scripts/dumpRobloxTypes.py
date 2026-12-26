@@ -245,6 +245,7 @@ EXTRA_MEMBERS = {
     "ContextActionService": [
         "function BindAction(self, actionName: string, functionToBind: (actionName: string, inputState: EnumUserInputState, inputObject: InputObject) -> EnumContextActionResult?, createTouchButton: boolean, ...: EnumUserInputType | EnumKeyCode): ()",
         "function BindActionAtPriority(self, actionName: string, functionToBind: (actionName: string, inputState: EnumUserInputState, inputObject: InputObject) -> EnumContextActionResult?, createTouchButton: boolean, priorityLevel: number, ...: EnumUserInputType | EnumKeyCode): ()",
+        "function GetButton(self, actionName: string): ImageButton?",
     ],
     "Plugin": [
         "function OpenScript(self, script: LuaSourceContainer, lineNumber: number?): nil"
@@ -307,6 +308,7 @@ EXTRA_MEMBERS = {
     ],
     "UserInputService": [
         "function GetConnectedGamepads(self): { EnumUserInputType }",
+        "function GetFocusedTextBox(self): TextBox?",
         "function GetGamepadState(self, gamepadNum: EnumUserInputType): { InputObject }",
         "function GetKeysPressed(self): { InputObject }",
         "function GetMouseButtonsPressed(self): { InputObject }",
@@ -329,6 +331,7 @@ EXTRA_MEMBERS = {
     ],
     "InstanceAdornment": ["Adornee: Instance?"],
     "BasePart": [
+        "CustomPhysicalProperties: PhysicalProperties?",
         "function GetConnectedParts(self, recursive: boolean?): { BasePart }",
         "function GetJoints(self): { Instance }",
         "function GetNetworkOwner(self): Player?",
@@ -504,7 +507,10 @@ EXTRA_MEMBERS = {
         "From: BasePart?",
         "To: BasePart?",
     ],
-    "GuiBase2d": ["RootLocalizationTable: LocalizationTable?"],
+    "GuiBase2d": [
+        "RootLocalizationTable: LocalizationTable?",
+        "SelectionChanged: RBXScriptSignal<boolean, GuiObject?, GuiObject?>",
+    ],
     "GuiButton": [
         "HoverHapticEffect: HapticEffect?",
         "PressHapticEffect: HapticEffect?",
@@ -552,7 +558,10 @@ EXTRA_MEMBERS = {
         "UIModifier: GuiButton?",
     ],
     "MakeupDescription": ["Instance: Instance?"],
-    "Mouse": ["TargetFilter: Instance?"],
+    "Mouse": [
+        "Target: BasePart?",
+        "TargetFilter: Instance?",
+    ],
     "NoCollisionConstraint": [
         "Part0: BasePart?",
         "Part1: BasePart?",
@@ -591,6 +600,16 @@ EXTRA_MEMBERS = {
         "SourceInstance: Instance?",
         "TargetInstance: Instance?",
     ],
+    # PreferredBinding is nil when the action has no binding for the current input device
+    "InputAction": ["PreferredBinding: InputBinding?"],
+    # GetMaterialVariant returns nil when there is no variant of that name for the material
+    "MaterialService": [
+        "function GetMaterialVariant(self, material: EnumMaterial, name: string): MaterialVariant?",
+    ],
+    # The InputObject is nil when focus is lost without input, such as through ReleaseFocus()
+    "TextBox": ["FocusLost: RBXScriptSignal<boolean, InputObject?>"],
+    # DirectChatRequester is nil on a channel that has no requester
+    "TextChannel": ["DirectChatRequester: Player?"],
 }
 
 # Hardcoded types
@@ -689,8 +708,8 @@ declare extern type ValueCurveKey with
     Interpolation: EnumKeyInterpolationMode
     Time: number
     Value: any
-    RightTangent: number
-    LeftTangent: number
+    RightTangent: number?
+    LeftTangent: number?
 end
 
 declare ValueCurveKey: {
