@@ -46,7 +46,7 @@ struct StringRequireResult
     Luau::ModuleName moduleName;
     std::string requirePath; // e.g., "@shared/MyModule" or "./MyModule"
     lsp::TextEdit edit;      // The actual text edit
-    const char* sortText;    // For completion sorting
+    std::string sortText;    // For completion sorting
 };
 
 using AliasMap = DenseHashMap<std::string, Luau::Config::AliasInfo>;

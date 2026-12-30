@@ -86,7 +86,7 @@ lsp::TextEdit createRequireTextEdit(const std::string& name, const std::string& 
     return {range, importText};
 }
 
-lsp::CompletionItem createSuggestRequire(const std::string& name, const std::vector<lsp::TextEdit>& textEdits, const char* sortText,
+lsp::CompletionItem createSuggestRequire(const std::string& name, const std::vector<lsp::TextEdit>& textEdits, const std::string& sortText,
     const std::string& path, const std::string& requirePath)
 {
     std::string documentation;
@@ -105,6 +105,41 @@ lsp::CompletionItem createSuggestRequire(const std::string& name, const std::vec
     item.additionalTextEdits = textEdits;
 
     return item;
+}
+
+static std::vector<std::string_view> splitModulePath(std::string_view path)
+{
+#ifdef _WIN32
+    const char* separators = "\\/";
+#else
+    const char* separators = "/";
+#endif
+
+    std::vector<std::string_view> parts;
+    while (true)
+    {
+        auto end = path.find_first_of(separators);
+        parts.push_back(path.substr(0, end));
+        if (end == std::string_view::npos)
+            return parts;
+        path.remove_prefix(end + 1);
+    }
+}
+
+size_t computeModuleDistance(const Luau::ModuleName& from, const Luau::ModuleName& to)
+{
+    // `Module/init.luau` represents `Module`
+    auto fromPath = isInitLuauFile(Uri::file(from)) ? getParentPath(from).value_or(from) : from;
+    auto toPath = isInitLuauFile(Uri::file(to)) ? getParentPath(to).value_or(to) : to;
+
+    auto fromParts = splitModulePath(fromPath);
+    auto toParts = splitModulePath(toPath);
+
+    size_t common = 0;
+    while (common < fromParts.size() && common < toParts.size() && fromParts[common] == toParts[common])
+        common++;
+
+    return (fromParts.size() - common) + (toParts.size() - common);
 }
 
 size_t computeMinimumLineNumberForRequire(const FindImportsVisitor& importsVisitor, size_t hotCommentsLineNumber)

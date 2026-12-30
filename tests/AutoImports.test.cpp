@@ -667,6 +667,65 @@ TEST_CASE_FIXTURE(Fixture, "auto_imports_will_force_relative_import_depending_on
     CHECK_EQ(imports[0].additionalTextEdits[0].newText, "local OtherModule = require(script.Parent.Folder.OtherModule)\n");
 }
 
+TEST_CASE_FIXTURE(Fixture, "auto_imports_suggest_the_closest_module_first_when_names_are_shared")
+{
+    // Regression test for https://github.com/JohnnyMorganz/luau-lsp/issues/1021
+    client->globalConfig.completion.imports.enabled = true;
+    loadSourcemap(R"(
+    {
+        "name": "Game",
+        "className": "DataModel",
+        "children": [
+            {
+                "name": "ReplicatedStorage",
+                "className": "ReplicatedStorage",
+                "children": [
+                    {
+                        "name": "Combat",
+                        "className": "Folder",
+                        "children": [{ "name": "Types", "className": "ModuleScript" }]
+                    },
+                    {
+                        "name": "UI",
+                        "className": "Folder",
+                        "children": [
+                            { "name": "Types", "className": "ModuleScript" },
+                            {
+                                "name": "Components",
+                                "className": "Folder",
+                                "children": [{ "name": "Component", "className": "ModuleScript", "filePaths": ["source.luau"] }]
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    }
+    )");
+
+    auto [source, marker] = sourceWithMarker(R"(
+        |
+    )");
+
+    auto uri = newDocument("source.luau", source);
+
+    lsp::CompletionParams params;
+    params.textDocument = lsp::TextDocumentIdentifier{uri};
+    params.position = marker;
+
+    auto result = workspace.completion(params, nullptr);
+    auto imports = filterAutoImports(result, "Types");
+
+    REQUIRE_EQ(imports.size(), 2);
+    std::sort(imports.begin(), imports.end(),
+        [](const auto& a, const auto& b)
+        {
+            return a.sortText < b.sortText;
+        });
+    CHECK_EQ(imports[0].detail, "ReplicatedStorage.UI.Types");
+    CHECK_EQ(imports[1].detail, "ReplicatedStorage.Combat.Types");
+}
+
 TEST_CASE_FIXTURE(Fixture, "auto_imports_of_modules_show_path_name")
 {
     client->globalConfig.completion.imports.enabled = true;
@@ -1454,6 +1513,46 @@ TEST_CASE_FIXTURE(Fixture, "string_require_stops_suggesting_a_module_once_its_fi
     items.clear();
     suggestStringRequires(ctx, items);
     CHECK_FALSE(getItem(items, "library"));
+}
+
+TEST_CASE("module_distance_counts_steps_through_the_common_ancestor")
+{
+    CHECK_EQ(computeModuleDistance("game/UI/Button", "game/UI/Types"), 2);
+    CHECK_EQ(computeModuleDistance("game/UI/Button", "game/UI/Button/Types"), 1);
+    CHECK_EQ(computeModuleDistance("game/UI/Button", "game/Combat/Types"), 4);
+    CHECK_EQ(computeModuleDistance("game/UI/Button", "game/UIKit/Types"), 4);
+    CHECK_EQ(computeModuleDistance("/project/UI/Button.luau", "/project/UI/Types/init.luau"), 2);
+}
+
+TEST_CASE_FIXTURE(Fixture, "string_require_suggests_the_closest_module_first_when_names_are_shared")
+{
+    newDocument("Combat/Types.luau", "");
+    newDocument("UI/Types.luau", "");
+    newDocument("UI/Themes/Types.luau", "");
+    newDocument("UI/Theme.luau", "");
+
+    FindImportsVisitor visitor;
+    auto user = newDocument("UI/Components/Component.luau", "");
+    auto ctx = createContext(this, user, &visitor);
+
+    std::vector<lsp::CompletionItem> items;
+    suggestStringRequires(ctx, items);
+
+    auto imports = filterAutoImports(items, "Types");
+    REQUIRE_EQ(imports.size(), 3);
+    std::sort(imports.begin(), imports.end(),
+        [](const auto& a, const auto& b)
+        {
+            return a.sortText < b.sortText;
+        });
+    CHECK_EQ(imports[0].detail, "../Types");
+    CHECK_EQ(imports[1].detail, "../Themes/Types");
+    CHECK_EQ(imports[2].detail, "../../Combat/Types");
+
+    // The closest module is sorted the same as a module with a unique name
+    auto unique = getItem(items, "Theme");
+    REQUIRE(unique);
+    CHECK_EQ(imports[0].sortText, unique->sortText);
 }
 
 TEST_CASE_FIXTURE(Fixture, "string_require_uses_aliases")

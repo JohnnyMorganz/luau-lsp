@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- When multiple modules share the same name, auto-import completions now suggest the module closest to the current script first ([#1021](https://github.com/JohnnyMorganz/luau-lsp/issues/1021))
+
 ### Changed
 
 - Sync to upstream Luau 0.751

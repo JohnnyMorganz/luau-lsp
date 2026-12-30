@@ -204,6 +204,8 @@ std::vector<InstanceRequireResult> computeAllInstanceRequires(const InstanceRequ
 void suggestInstanceRequires(const InstanceRequireAutoImporterContext& ctx, std::vector<lsp::CompletionItem>& items)
 {
     auto results = computeAllInstanceRequires(ctx);
+    prioritiseClosestModules(results, ctx.from);
+
     for (const auto& [variableName, moduleName, requirePath, serviceEdit, edit, sortText] : results)
     {
         std::vector<lsp::TextEdit> edits;

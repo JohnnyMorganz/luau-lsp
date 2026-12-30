@@ -14,6 +14,7 @@ static constexpr SortTextT WrongIndexType = "5";
 static constexpr SortTextT MetatableIndex = "6";
 static constexpr SortTextT AutoImports = "7";
 static constexpr SortTextT AutoImportsAbsolute = "71";
+static constexpr SortTextT AutoImportsFurtherAway = "72";
 static constexpr SortTextT Keywords = "8";
 static constexpr SortTextT Deprioritized = "9";
 } // namespace SortText

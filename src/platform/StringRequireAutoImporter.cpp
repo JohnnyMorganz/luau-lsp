@@ -159,6 +159,8 @@ std::vector<StringRequireResult> computeAllStringRequires(const StringRequireAut
 void suggestStringRequires(const StringRequireAutoImporterContext& ctx, std::vector<lsp::CompletionItem>& items)
 {
     auto availableStringRequires = computeAllStringRequires(ctx);
+    prioritiseClosestModules(availableStringRequires, ctx.from);
+
     for (const auto& [variableName, moduleName, requirePath, edit, sortText] : availableStringRequires)
         items.emplace_back(createSuggestRequire(variableName, {edit}, sortText, moduleName, requirePath));
 }
