@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - Sync to upstream Luau 0.751
 
+### Fixed
+
+- Fixed Signature Help and Hover dropping every parameter after one with a very long type, such as a large union of strings. Long types are now truncated individually, so the remaining parameters and the return type are still shown, and the active parameter is highlighted ([#1238](https://github.com/JohnnyMorganz/luau-lsp/issues/1238))
+
 ## [1.71.0] - 2026-12-13
 
 ### Added
