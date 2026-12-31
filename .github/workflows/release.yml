@@ -19,7 +19,7 @@ jobs:
     permissions:
       contents: write # Create draft release
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Create draft release
         env:
@@ -37,7 +37,7 @@ jobs:
     permissions:
       contents: write # Upload release assets
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ok-nick/setup-aftman@e226f24209f47677da7b215bab44f6351a2c043b # v0.4.2
 
       - name: Build Plugin
@@ -92,7 +92,7 @@ jobs:
       contents: write # Upload release assets
       id-token: write # Trusted Publishing to the Visual Studio Marketplace
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           submodules: recursive
