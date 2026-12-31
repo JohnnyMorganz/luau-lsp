@@ -321,8 +321,10 @@ EXTRA_MEMBERS = {
     ],
     "Player": [
         "Character: Model?",
+        "Team: Team?",
         "Chatted: RBXScriptSignal<string, Player?>",
         "ReplicationFocus: Instance?",
+        "RespawnLocation: SpawnLocation?",
         "function GetJoinData(self): { LaunchData: string?, Members: {number}?, SourceGameId: number?, SourcePlaceId: number?, TeleportData: TeleportData? }",
     ],
     "InstanceAdornment": ["Adornee: Instance?"],
@@ -378,6 +380,12 @@ EXTRA_MEMBERS = {
     # The Adornee property is optional
     "Highlight": ["Adornee: Instance?"],
     "PartAdornment": ["Adornee: BasePart?"],
+    "BillboardGui": [
+        "Adornee: Instance?",
+        "PlayerToHideFrom: Instance?",
+    ],
+    "PVAdornment": ["Adornee: PVInstance?"],
+    "SurfaceGuiBase": ["Adornee: Instance?"],
     "JointInstance": [
         "Part0: BasePart?",
         "Part1: BasePart?",
@@ -441,16 +449,147 @@ EXTRA_MEMBERS = {
         "function AutoSetupAvatarNewAsync(self, player: Player, autoSetupParams: AutoSetupParams, progressCallback: (progressInfo: { Progress: number }) -> ()?): string"
     ],
     "AudioEmitter": [
+        "PositionInstance: Instance?",
         "function GetAngleAttenuation(self): { [number]: number }",
         "function GetDistanceAttenuation(self): { [number]: number }",
         "function SetAngleAttenuation(self, curve: { [number]: number }): nil",
         "function SetDistanceAttenuation(self, curve: { [number]: number }): nil",
     ],
     "AudioListener": [
+        "PositionInstance: Instance?",
         "function GetAngleAttenuation(self): { [number]: number }",
         "function GetDistanceAttenuation(self): { [number]: number }",
         "function SetAngleAttenuation(self, curve: { [number]: number }): nil",
         "function SetDistanceAttenuation(self, curve: { [number]: number }): nil",
+    ],
+    # These properties are nil until they are set
+    "AccessoryDescription": ["Instance: Instance?"],
+    "AdPlacement": ["ActivationInstance: Instance?"],
+    "AudioDeviceInput": ["Player: Player?"],
+    "AudioDeviceOutput": ["Player: Player?"],
+    "AudioWindSynthesizer": ["PositionInstance: Instance?"],
+    "BodyPartDescription": ["Instance: Instance?"],
+    "ChatInputBarConfiguration": [
+        "TargetTextChannel: TextChannel?",
+        "TextBox: TextBox?",
+    ],
+    "ChatWindowMessageProperties": ["PrefixTextProperties: ChatWindowMessageProperties?"],
+    "CompressorSoundEffect": ["SideChain: Instance?"],
+    "ControlState": ["Owner: Player?"],
+    "CoreGuiConfiguration": [
+        "CapturesViewConfiguration: CapturesViewConfiguration?",
+        "PlayerListConfiguration: PlayerListConfiguration?",
+        "SelfViewConfiguration: SelfViewConfiguration?",
+    ],
+    "CustomEventReceiver": ["Source: Instance?"],
+    "DigitsRigDescription": [
+        "Index1: Instance?",
+        "Index2: Instance?",
+        "Index3: Instance?",
+        "Middle1: Instance?",
+        "Middle2: Instance?",
+        "Middle3: Instance?",
+        "Pinky1: Instance?",
+        "Pinky2: Instance?",
+        "Pinky3: Instance?",
+        "Ring1: Instance?",
+        "Ring2: Instance?",
+        "Ring3: Instance?",
+        "Thumb1: Instance?",
+        "Thumb2: Instance?",
+        "Thumb3: Instance?",
+    ],
+    "DragDetector": ["ReferenceInstance: Instance?"],
+    "FloorWire": [
+        "From: BasePart?",
+        "To: BasePart?",
+    ],
+    "GuiBase2d": ["RootLocalizationTable: LocalizationTable?"],
+    "GuiButton": [
+        "HoverHapticEffect: HapticEffect?",
+        "PressHapticEffect: HapticEffect?",
+    ],
+    "GuiObject": [
+        "NextSelectionDown: GuiObject?",
+        "NextSelectionLeft: GuiObject?",
+        "NextSelectionRight: GuiObject?",
+        "NextSelectionUp: GuiObject?",
+        "SelectionImageObject: GuiObject?",
+    ],
+    "HumanoidRigDescription": [
+        "Chest: Instance?",
+        "HeadBase: Instance?",
+        "LeftAnkle: Instance?",
+        "LeftClavicle: Instance?",
+        "LeftElbow: Instance?",
+        "LeftHip: Instance?",
+        "LeftKnee: Instance?",
+        "LeftShoulder: Instance?",
+        "LeftToeBase: Instance?",
+        "LeftWrist: Instance?",
+        "Neck: Instance?",
+        "RightAnkle: Instance?",
+        "RightClavicle: Instance?",
+        "RightElbow: Instance?",
+        "RightHip: Instance?",
+        "RightKnee: Instance?",
+        "RightShoulder: Instance?",
+        "RightToeBase: Instance?",
+        "RightWrist: Instance?",
+        "Root: Instance?",
+        "Spine: Instance?",
+        "Waist: Instance?",
+    ],
+    "IKControl": [
+        "ChainRoot: Instance?",
+        "EndEffector: Instance?",
+        "Pole: Instance?",
+        "Target: Instance?",
+    ],
+    "InputActionLabel": ["InputAction: InputAction?"],
+    "InputBinding": [
+        "UIButton: GuiButton?",
+        "UIModifier: GuiButton?",
+    ],
+    "MakeupDescription": ["Instance: Instance?"],
+    "Mouse": ["TargetFilter: Instance?"],
+    "NoCollisionConstraint": [
+        "Part0: BasePart?",
+        "Part1: BasePart?",
+    ],
+    "PlayerGui": ["SelectionImageObject: GuiObject?"],
+    "ProceduralModel": ["Generator: ModuleScript?"],
+    "ProximityPrompt": ["RootLocalizationTable: LocalizationTable?"],
+    "RocketPropulsion": ["Target: BasePart?"],
+    "SelectionLasso": ["Humanoid: Humanoid?"],
+    "SelectionPartLasso": ["Part: BasePart?"],
+    "SoundService": ["ListenerObject: Instance?"],
+    "StarterPlayer": ["PlaceAvatarRules: Instance?"],
+    "StateMachineTransitionDefinition": [
+        "From: Instance?",
+        "To: Instance?",
+    ],
+    "StyleDerive": ["StyleSheet: StyleSheet?"],
+    "StyleLink": ["StyleSheet: StyleSheet?"],
+    "TextChannelWindow": ["Target: TextChannel?"],
+    "TextChatMessage": [
+        "BubbleChatMessageProperties: BubbleChatMessageProperties?",
+        "ChatWindowMessageProperties: ChatWindowMessageProperties?",
+        "TextSource: TextSource?",
+    ],
+    "UIDragDetector": [
+        "BoundingUI: GuiBase2d?",
+        "ReferenceUIInstance: GuiObject?",
+    ],
+    "VelocityMotor": ["Hole: Hole?"],
+    "ViewportFrame": ["CurrentCamera: Camera?"],
+    "WeldConstraint": [
+        "Part0: BasePart?",
+        "Part1: BasePart?",
+    ],
+    "Wire": [
+        "SourceInstance: Instance?",
+        "TargetInstance: Instance?",
     ],
 }
 
@@ -501,6 +640,10 @@ declare utf8: {
 
 declare function warn<T...>(...: T...)
 
+-- FIXME: This type is not entirely correct - `loadstring` returns a function or
+-- (nil, string).
+declare function loadstring<A...>(src: string, chunkname: string?): (((A...) -> any)?, string?)
+
 @[deprecated { use = "task.spawn" }]
 declare function spawn(callback: (dt: number, gt: number) -> ())
 """
@@ -519,7 +662,7 @@ export type RBXScriptSignal<T... = ...any> = {
 }
 
 type HttpRequestOptions = {
-    Url: string,
+    Url: string | Secret,
     Method: "GET" | "HEAD" | "POST" | "PUT" | "DELETE" | "CONNECT" | "OPTIONS" | "TRACE" | "PATCH" | nil,
     Headers: { [string]: string | Secret }?,
     Body: string?,

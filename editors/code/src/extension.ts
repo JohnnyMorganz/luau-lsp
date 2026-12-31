@@ -233,7 +233,7 @@ const handleExternalFiles = async (
         await downloadExternalFiles(externalFiles);
       } catch (err) {
         vscode.window.showWarningMessage(
-          "Failed to donwload API information: " + err,
+          "Failed to download API information: " + err,
         );
       }
     }
@@ -405,7 +405,9 @@ const startLanguageServer = async (context: vscode.ExtensionContext) => {
   const serverConfiguration =
     vscode.workspace.getConfiguration("luau-lsp.server");
 
-  const serverBinConfig = serverConfiguration.get("path", "").trim();
+  const serverBinConfig = utils.resolvePath(
+    serverConfiguration.get("path", "").trim(),
+  );
   const serverBinUri =
     vscode.workspace.workspaceFolders &&
     vscode.workspace.workspaceFolders.length > 0

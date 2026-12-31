@@ -41,6 +41,18 @@ TEST_CASE_FIXTURE(Fixture, "fail_if_new_name_is_not_a_valid_identifier")
         "The new name must be a valid identifier composed of characters, digits, and underscores only", JsonRpcException);
 }
 
+TEST_CASE_FIXTURE(Fixture, "fail_if_renaming_a_property_of_a_table_from_builtin_definitions")
+{
+    auto uri = newDocument("foo.luau", "local x = math.floor(1.5)");
+
+    lsp::RenameParams params;
+    params.textDocument = lsp::TextDocumentIdentifier{uri};
+    params.position = lsp::Position{0, 17}; // 'floor' property
+    params.newName = "round";
+
+    REQUIRE_THROWS_WITH_AS(workspace.rename(params, nullptr), "Unable to find symbol to rename", JsonRpcException);
+}
+
 TEST_CASE_FIXTURE(Fixture, "rename_generic_type_parameter")
 {
     // https://github.com/JohnnyMorganz/luau-lsp/issues/488
@@ -255,6 +267,71 @@ TEST_CASE_FIXTURE(Fixture, "renaming_required_variable_should_also_rename_import
         local ActualTypes = require("path/to/types")
 
         type Foo = ActualTypes.Foo
+    )");
+}
+
+TEST_CASE_FIXTURE(Fixture, "renaming_required_variable_should_not_rename_type_prefixes_of_shadowing_local")
+{
+    auto source = R"(
+        local Types = require("path/to/types")
+
+        do
+            local Types = require("path/to/other_types")
+            type Foo = Types.Foo
+        end
+
+        type Bar = Types.Foo
+    )";
+
+    auto uri = newDocument("foo.luau", source);
+
+    lsp::RenameParams params;
+    params.textDocument = lsp::TextDocumentIdentifier{uri};
+    params.position = lsp::Position{1, 14};
+    params.newName = "ActualTypes";
+
+    auto result = workspace.rename(params, nullptr);
+    REQUIRE(result);
+    REQUIRE(result->changes.size() == 1);
+
+    auto documentEdits = result->changes.begin()->second;
+    CHECK_EQ(applyEdit(source, documentEdits), R"(
+        local ActualTypes = require("path/to/types")
+
+        do
+            local Types = require("path/to/other_types")
+            type Foo = Types.Foo
+        end
+
+        type Bar = ActualTypes.Foo
+    )");
+}
+
+TEST_CASE_FIXTURE(Fixture, "renaming_local_from_within_generic_type_reference_prefix_should_rename_declaration")
+{
+    // Regression test for https://github.com/JohnnyMorganz/luau-lsp/issues/1203
+    auto source = R"(
+        local jecs = require("path/to/jecs")
+
+        type Entity = jecs.Entity<Player>
+    )";
+
+    auto uri = newDocument("foo.luau", source);
+
+    lsp::RenameParams params;
+    params.textDocument = lsp::TextDocumentIdentifier{uri};
+    params.position = lsp::Position{3, 22}; // cursor on "jecs" prefix inside the type reference
+    params.newName = "ecs";
+
+    auto result = workspace.rename(params, nullptr);
+    REQUIRE(result);
+    REQUIRE(result->changes.size() == 1);
+
+    auto documentEdits = result->changes.begin()->second;
+    CHECK_EQ(applyEdit(source, documentEdits), R"(
+        local ecs = require("path/to/jecs")
+
+        type Entity = ecs.Entity<Player>
     )");
 }
 

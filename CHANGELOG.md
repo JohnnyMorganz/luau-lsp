@@ -10,9 +10,55 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - A local bound to a module that exports only types now shows an inlay hint listing those types, such as `: { type User, type Id }`, in place of `: {}`. Each type name links to its definition, which gives it the hover and Go to Definition of the type. The hint cannot be inserted, since the empty table it would write is not what the module offers
 
+### Changed
+
+- Sync to upstream Luau 0.751
+
 ### Fixed
 
 - Go to Definition on a type alias declaration now returns the alias, as it does for a reference to the alias. An editor asks for this when it follows a link to the alias, such as an inlay hint label part
+
+## [1.71.0] - 2026-12-13
+
+### Added
+
+- Added support for requiring `.jsonc` files as modules, matching Rojo. Comments and trailing commas are allowed ([#1457](https://github.com/JohnnyMorganz/luau-lsp/issues/1457))
+
+### Changed
+
+- Sync to upstream Luau 0.750
+- **Breaking**: `luau-lsp analyze` now uses the new Luau type solver by default, as upstream Luau no longer treats `LuauSolverV2` as an experimental flag. The language server is also affected when all FFlags are enabled by default. Pass `--flag:LuauSolverV2=false` to keep the old solver
+
+### Fixed
+
+- In Roblox mode, a `.luaurc` alias that chains to the built-in `@game` alias (e.g. `"Shared": "@game/ReplicatedStorage/Shared"`) now resolves through the sourcemap, as it does in Roblox. It previously resolved as a filesystem path and reported "Unknown require" ([#1703](https://github.com/JohnnyMorganz/luau-lsp/issues/1703))
+- `luau-lsp analyze` now reports each module's type errors once. A file that was already checked as a dependency of an earlier analyzed file printed its own type errors again, along with those of every module it requires
+- Fixed the language server crashing on Find All References or Rename of a member of a table declared in a definitions file, such as `math.floor`, `task.wait` or `Vector3.new`
+- Fixed the language server crashing on autocomplete after a file required by the current file is deleted or renamed, or after its unsaved document is closed
+- Fixed files and directories whose paths are 260 characters or longer being inaccessible on Windows, which caused requires to those files to fail to resolve ([#1581](https://github.com/JohnnyMorganz/luau-lsp/issues/1581))
+- Fixed `luau-lsp analyze` erroring with `server not yet received configuration for diagnostics` when a sourcemap is enabled with other settings that enable workspace diagnostics.
+- Hovering over an overloaded function at its call site only shows the matched overload
+- Hovering over a function at its call site now shows the resolved type signature for that call. For example, `function ClassData:Get<T>(self: ClassData<T>): T` is shown as `function ClassData:Get(self: ClassData<string>): string` when `T` is `string`
+
+## [1.70.1] - 2026-09-27
+
+### Added
+
+- `"luau-lsp.completion.autocompleteEnd"` now also inserts `until` when pressing Enter inside an unclosed `repeat` block ([#1599](https://github.com/JohnnyMorganz/luau-lsp/issues/1599))
+
+### Fixed
+
+- Hover on a local declared with `const` now reads `const x: T` instead of `local x: T`, at the declaration and at every use
+- Fixed string-require autocomplete stripping everything after the last `.` from directory names, so accepting a folder like `Folder.suffix` inserted `./Folder` instead of `./Folder.suffix` ([#1614](https://github.com/JohnnyMorganz/luau-lsp/issues/1614))
+- Fixed Roblox string-require auto-imports producing `require("@alias/Module/init")` for modules backed by an `init.luau` file when a `.luaurc` alias is used. The directory is now required instead, e.g. `require("@alias/Module")` ([#1590](https://github.com/JohnnyMorganz/luau-lsp/issues/1590))
+- VSCode extension: `luau-lsp.server.path` now expands a leading `~/` (or `~\`) to the user's home directory, matching the existing behaviour of `luau-lsp.server.baseLuaurc` ([#1635](https://github.com/JohnnyMorganz/luau-lsp/issues/1635))
+- Renaming a local variable (e.g. `local jecs = require(...)`) now correctly renames its uses as a type reference prefix (e.g. `jecs.Entity<Player>`), including when the rename is triggered from that prefix itself, which previously failed with "Unable to find symbol to rename". Matching is now done against the resolved local rather than by name, so shadowed locals with the same name are no longer confused ([#1203](https://github.com/JohnnyMorganz/luau-lsp/issues/1203))
+- String require auto-imports are no longer suggested for files that have been renamed or deleted ([#1045](https://github.com/JohnnyMorganz/luau-lsp/issues/1045))
+- Fixed Signature Help showing the implicit first argument of a `__call` metamethod, which is supplied by the table being called rather than by the caller ([#1597](https://github.com/JohnnyMorganz/luau-lsp/issues/1597))
+
+### Changed
+
+- Sync to upstream Luau 0.740
 
 ## [1.70.0] - 2026-09-20
 

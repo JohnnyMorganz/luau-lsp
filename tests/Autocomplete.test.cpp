@@ -1282,6 +1282,68 @@ TEST_CASE_FIXTURE(Fixture, "string_require_resolve_init_luau_relative_to_parent_
     checkFileCompletionExists(result, "sibling.luau", "./sibling");
 }
 
+TEST_CASE_FIXTURE(Fixture, "string_require_keeps_dots_in_directory_names")
+{
+    tempDir.write_child("Folder.suffix/init.luau", "return {}");
+    tempDir.write_child("Plain.dir/child.luau", "return {}");
+    tempDir.write_child("Directory/init.luau", "return {}");
+    tempDir.write_child("Module.luau", "return {}");
+    tempDir.write_child("Legacy.lua", "return {}");
+    tempDir.write_child("Main.client.luau", "return {}");
+
+    auto [source, marker] = sourceWithMarker(R"(
+        --!strict
+        local x = require("./|")
+    )");
+
+    auto uri = newDocument(tempDir.write_child("source.luau", source), source);
+
+    lsp::CompletionParams params;
+    params.textDocument = lsp::TextDocumentIdentifier{uri};
+    params.position = marker;
+
+    auto result = workspace.completion(params, nullptr);
+
+    // Directories keep their full name, including anything after a dot
+    checkFolderCompletionExists(result, "Folder.suffix", "./Folder.suffix");
+    checkFolderCompletionExists(result, "Plain.dir", "./Plain.dir");
+    checkFolderCompletionExists(result, "Directory", "./Directory");
+
+    // Files only have their final extension removed
+    checkFileCompletionExists(result, "Module.luau", "./Module");
+    checkFileCompletionExists(result, "Legacy.lua", "./Legacy");
+    checkFileCompletionExists(result, "Main.client.luau", "./Main.client");
+    checkFileCompletionExists(result, "source.luau", "./source");
+
+    // The inserted path resolves back to the directory's init.luau
+    Luau::ModuleInfo context{workspace.fileResolver.getModuleName(uri)};
+    auto resolved = workspace.platform->resolveStringRequire(&context, "./Folder.suffix", workspace.limits);
+    REQUIRE(resolved);
+    CHECK_EQ(Uri::file(resolved->name), workspace.rootUri.resolvePath("Folder.suffix/init.luau"));
+}
+
+TEST_CASE_FIXTURE(Fixture, "string_require_lists_children_of_directory_with_dot_in_name")
+{
+    tempDir.write_child("Folder.suffix/child.luau", "return {}");
+
+    auto [source, marker] = sourceWithMarker(R"(
+        --!strict
+        local x = require("./Folder.suffix/|")
+    )");
+
+    auto uri = newDocument(tempDir.write_child("source.luau", source), source);
+
+    lsp::CompletionParams params;
+    params.textDocument = lsp::TextDocumentIdentifier{uri};
+    params.position = marker;
+
+    auto result = workspace.completion(params, nullptr);
+
+    REQUIRE_EQ(result.size(), 2);
+    checkFolderCompletionExists(result, "..", "./Folder.suffix");
+    checkFileCompletionExists(result, "child.luau", "./Folder.suffix/child");
+}
+
 TEST_CASE_FIXTURE(Fixture, "string_require_shows_self_alias_if_in_init_file")
 {
     auto [source, marker] = sourceWithMarker(R"(
@@ -1695,6 +1757,53 @@ TEST_CASE_FIXTURE(Fixture, "autocomplete_do_in_numeric_for_loop_missing_step")
     CHECK_EQ(edits[0].newText, " do");
     CHECK_EQ(edits[1].range, lsp::Range{{marker.line + 1, 0}, {marker.line + 1, 0}});
     CHECK_EQ(edits[1].newText, "        end\n");
+}
+
+TEST_CASE_FIXTURE(Fixture, "autocomplete_until_for_incomplete_repeat")
+{
+    client->globalConfig.completion.autocompleteEnd = true;
+
+    auto [source, marker] = sourceWithMarker(R"(
+        repeat
+            |
+    )");
+
+    auto uri = newDocument("foo.luau", source);
+
+    lsp::CompletionParams params;
+    params.textDocument = lsp::TextDocumentIdentifier{uri};
+    params.position = marker;
+    params.context = lsp::CompletionContext{};
+    params.context->triggerCharacter = "\n";
+
+    auto result = workspace.completion(params, nullptr);
+    auto edits = requireEndAutocompletionEdits(client.get(), uri);
+    REQUIRE_EQ(edits.size(), 1);
+    CHECK_EQ(edits[0].range, lsp::Range{{marker.line + 1, 0}, {marker.line + 1, 0}});
+    CHECK_EQ(edits[0].newText, "        until \n");
+}
+
+TEST_CASE_FIXTURE(Fixture, "no_autocomplete_until_for_complete_repeat")
+{
+    client->globalConfig.completion.autocompleteEnd = true;
+
+    auto [source, marker] = sourceWithMarker(R"(
+        repeat
+            |
+        until true
+    )");
+
+    auto uri = newDocument("foo.luau", source);
+
+    lsp::CompletionParams params;
+    params.textDocument = lsp::TextDocumentIdentifier{uri};
+    params.position = marker;
+    params.context = lsp::CompletionContext{};
+    params.context->triggerCharacter = "\n";
+
+    auto queueSizeBefore = client->requestQueue.size();
+    workspace.completion(params, nullptr);
+    REQUIRE_EQ(client->requestQueue.size(), queueSizeBefore);
 }
 
 TEST_CASE_FIXTURE(Fixture, "no_autocomplete_end_when_cursor_inside_double_quoted_string_in_if_condition")
@@ -2657,6 +2766,67 @@ TEST_CASE_FIXTURE(FragmentAutocompleteFixture, "fragment_autocomplete_is_not_use
 
     auto results = workspace.completion(params, /* cancellationToken= */ nullptr);
     CHECK(!results.empty());
+}
+
+// Use-after-free regression tests: the frontend erases a module whose file is gone, which destroys
+// the types that the retained type graph of a module requiring it references. Fragment autocomplete
+// reads the stale type graph of a dirty module, so it must be skipped until the module is rechecked
+// (without this, the completions below crash under ASAN)
+static void completeAfterRequiredModuleIsErased(FragmentAutocompleteFixture* fixture, bool reportDeleted)
+{
+    // Enable pull-based diagnostics so the changes do not synchronously recheck
+    fixture->client->capabilities.textDocument = lsp::TextDocumentClientCapabilities{};
+    fixture->client->capabilities.textDocument->diagnostic = lsp::DiagnosticClientCapabilities{};
+
+    auto required = fixture->newDocument("required.luau", R"(
+        return { value = 1 }
+    )");
+
+    auto oldSource = R"(
+        local required = require("required.luau")
+        local x = required
+    )";
+    auto [newSource, marker] = sourceWithMarker(R"(
+        local required = require("required.luau")
+        local x = required.|
+    )");
+
+    auto uri = fixture->newDocument("foo.luau", oldSource);
+    auto& workspace = fixture->workspace;
+    auto moduleName = workspace.fileResolver.getModuleName(uri);
+    bool forAutocomplete = !FFlag::LuauSolverV2;
+
+    // Initial check with retained type graphs: `required` references a type of required.luau
+    workspace.checkStrict(moduleName, /* cancellationToken= */ nullptr, forAutocomplete);
+    REQUIRE(workspace.frontend.allModuleDependenciesValid(moduleName, forAutocomplete));
+
+    if (reportDeleted)
+        // The file watcher reports that required.luau was deleted, which erases its module
+        workspace.onDidChangeWatchedFiles({lsp::FileEvent{required, lsp::FileChangeType::Deleted}});
+    else
+        // required.luau does not exist on disk, so once closed it has no source and is erased when next parsed
+        workspace.closeTextDocument(required);
+
+    REQUIRE(workspace.frontend.isDirty(moduleName, forAutocomplete));
+    CHECK_FALSE(workspace.frontend.allModuleDependenciesValid(moduleName, forAutocomplete));
+
+    fixture->updateDocument(uri, newSource);
+
+    lsp::CompletionParams params;
+    params.textDocument = lsp::TextDocumentIdentifier{uri};
+    params.position = marker;
+
+    workspace.completion(params, /* cancellationToken= */ nullptr);
+}
+
+TEST_CASE_FIXTURE(FragmentAutocompleteFixture, "fragment_autocomplete_is_not_used_after_a_required_file_is_deleted")
+{
+    completeAfterRequiredModuleIsErased(this, /* reportDeleted= */ true);
+}
+
+TEST_CASE_FIXTURE(FragmentAutocompleteFixture, "fragment_autocomplete_is_not_used_after_a_required_document_without_a_file_is_closed")
+{
+    completeAfterRequiredModuleIsErased(this, /* reportDeleted= */ false);
 }
 
 TEST_SUITE_END();
