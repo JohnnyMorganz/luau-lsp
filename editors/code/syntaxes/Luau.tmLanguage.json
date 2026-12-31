@@ -199,7 +199,7 @@
       ]
     },
     "const-declaration": {
-      "begin": "\\b(?:(export)\\s+)?(const)\\b",
+      "begin": "(?<![.:])\\b(?:(export)\\s+)?(const)\\b(?=\\s+(?!(?:and|or|then|do|else|elseif|end|in|until)\\b)[a-zA-Z_][a-zA-Z0-9_]*)",
       "end": "(?=\\s*[=;]|\\s*$)",
       "beginCaptures": {
         "1": {
@@ -420,7 +420,11 @@
     "keyword": {
       "patterns": [
         {
-          "match": "\\b(break|do|else|for|if|elseif|return|then|repeat|while|until|end|in|continue)\\b",
+          "match": "\\b(break|do|else|for|if|elseif|return|then|repeat|while|until|end|in)\\b",
+          "name": "keyword.control.luau"
+        },
+        {
+          "match": "\\b(continue)\\b(?!\\s*(?:[=(\\[.:,{\"'`]|[-+*/%^]=|//=))",
           "name": "keyword.control.luau"
         },
         {
@@ -428,7 +432,7 @@
           "name": "storage.modifier.local.luau"
         },
         {
-          "match": "\\b(const)\\b",
+          "match": "(?<![.:])\\b(const)\\b(?=\\s+(?!(?:and|or|then|do|else|elseif|end|in|until)\\b)[a-zA-Z_][a-zA-Z0-9_]*)",
           "name": "storage.modifier.const.luau"
         },
         {
