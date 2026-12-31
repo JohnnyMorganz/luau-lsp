@@ -1,0 +1,11 @@
+version: 2
+updates:
+  # Keeps SHA-pinned actions up to date
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # Wait a week before proposing brand-new releases, giving time for a
+    # compromised release to be noticed and pulled
+    cooldown:
+      default-days: 7
