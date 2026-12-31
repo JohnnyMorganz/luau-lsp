@@ -144,7 +144,7 @@ jobs:
           fi
 
       - name: Setup Sentry CLI
-        uses: matbour/setup-sentry-cli@3e938c54b3018bdd019973689ef984e033b0454b # v2
+        uses: matbour/setup-sentry-cli@ff4fff773f5e628fa214ebd19e46fb7289454ee2 # v3.0.0
         if: matrix.crash-reporting == true
         with:
           token: ${{ secrets.SENTRY_AUTH_TOKEN }}
