@@ -203,8 +203,9 @@ Luau::LanguageServer::AutoImports::ModuleVisitor LSPPlatform::getAutoImportsModu
     return Luau::LanguageServer::AutoImports::defaultModuleVisitor(workspaceFolder->frontend);
 }
 
-void LSPPlatform::handleSuggestImports(const TextDocument& textDocument, const Luau::SourceModule& module, const ClientConfiguration& config,
-    size_t hotCommentsLineNumber, bool completingTypeReferencePrefix, std::vector<lsp::CompletionItem>& items)
+void LSPPlatform::handleSuggestImports(const TextDocument& textDocument, const Luau::SourceModule& module, const Luau::Scope& scope,
+    Luau::Position position, const ClientConfiguration& config, size_t hotCommentsLineNumber, bool completingTypeReferencePrefix,
+    std::vector<lsp::CompletionItem>& items)
 {
     if (!config.completion.imports.suggestRequires)
         return;
