@@ -120,6 +120,24 @@ print("hello")
     CHECK_EQ(deleteChanges[0].range.end.line, 2);
 }
 
+TEST_CASE_FIXTURE(Fixture, "local_unused_no_delete_fix_when_statement_declares_multiple_variables")
+{
+    auto uri = newDocument("test.luau", R"(
+local unused, used = 1, 2
+print(used)
+)");
+
+    lsp::CodeActionParams params;
+    params.textDocument.uri = uri;
+    params.range = {{1, 0}, {2, 0}};
+    params.context.only = {lsp::CodeActionKind::QuickFix};
+
+    auto result = workspace.codeAction(params, nullptr);
+
+    CHECK(findCodeAction(result, "Prefix 'unused' with '_' to silence"));
+    CHECK_FALSE(findCodeAction(result, "Remove unused variable: 'unused'"));
+}
+
 TEST_CASE_FIXTURE(Fixture, "function_unused_prefix_fix")
 {
     auto uri = newDocument("test.luau", R"(

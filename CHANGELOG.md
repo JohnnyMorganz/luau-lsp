@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - Sync to upstream Luau 0.751
 
+### Fixed
+
+- The "Remove unused variable" quick fix is no longer offered when the statement declares multiple variables, as it also deleted the variables that are still used
+
 ## [1.71.0] - 2026-12-13
 
 ### Added
