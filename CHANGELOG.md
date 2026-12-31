@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - Sync to upstream Luau 0.751
 
+### Fixed
+
+- Fixed missing type errors and false "Unknown type" errors on code that uses a required module, after autocomplete was triggered with fragment autocomplete enabled ([#1724](https://github.com/JohnnyMorganz/luau-lsp/issues/1724))
+
 ## [1.71.0] - 2026-12-13
 
 ### Added

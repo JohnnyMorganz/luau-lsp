@@ -2829,4 +2829,52 @@ TEST_CASE_FIXTURE(FragmentAutocompleteFixture, "fragment_autocomplete_is_not_use
     completeAfterRequiredModuleIsErased(this, /* reportDeleted= */ false);
 }
 
+TEST_CASE_FIXTURE(FragmentAutocompleteFixture, "diagnostics_after_fragment_autocomplete_still_resolve_required_modules")
+{
+    // Enable pull-based diagnostics so the changes do not synchronously recheck
+    client->capabilities.textDocument = lsp::TextDocumentClientCapabilities{};
+    client->capabilities.textDocument->diagnostic = lsp::DiagnosticClientCapabilities{};
+
+    newDocument("required.luau", R"(
+        --!strict
+        return { emit = function(count: number, destroyAfter: boolean?) end }
+    )");
+
+    auto source = [](const std::string& argument)
+    {
+        return sourceWithMarker(R"(
+        --!strict
+        local required = require("required.luau")
+        required.emit(1, )" + argument +
+                                R"()
+    )");
+    };
+
+    auto uri = newDocument("foo.luau", source("true|").first);
+    auto moduleName = workspace.fileResolver.getModuleName(uri);
+    bool forAutocomplete = !FFlag::LuauSolverV2;
+    workspace.checkStrict(moduleName, /* cancellationToken= */ nullptr, forAutocomplete);
+    CHECK(workspace.documentDiagnostics(lsp::DocumentDiagnosticParams{{uri}}, nullptr).items.empty());
+
+    auto diagnosticsAfterCompletion = [&](const std::string& argument)
+    {
+        auto [newSource, marker] = source(argument);
+        updateDocument(uri, newSource);
+
+        lsp::CompletionParams params;
+        params.textDocument = lsp::TextDocumentIdentifier{uri};
+        params.position = marker;
+        workspace.completion(params, /* cancellationToken= */ nullptr);
+        // Module should still be dirty afterwards if fragment autocomplete worked
+        REQUIRE(workspace.frontend.isDirty(moduleName, forAutocomplete));
+
+        return workspace.documentDiagnostics(lsp::DocumentDiagnosticParams{{uri}}, nullptr).items.size();
+    };
+
+    CHECK_EQ(diagnosticsAfterCompletion("\"|\""), 1);
+    CHECK_EQ(diagnosticsAfterCompletion("\"d|\""), 1);
+    CHECK_EQ(diagnosticsAfterCompletion("false|"), 0);
+    CHECK_EQ(diagnosticsAfterCompletion("\"|\""), 1);
+}
+
 TEST_SUITE_END();
