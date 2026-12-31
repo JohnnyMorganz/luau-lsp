@@ -233,7 +233,7 @@ const handleExternalFiles = async (
         await downloadExternalFiles(externalFiles);
       } catch (err) {
         vscode.window.showWarningMessage(
-          "Failed to donwload API information: " + err,
+          "Failed to download API information: " + err,
         );
       }
     }
