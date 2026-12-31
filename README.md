@@ -124,7 +124,7 @@ Crash Reporting is only available for Windows and macOS, and is not active for S
 
 ## Build From Source
 
-Submodules are required to build the project. You should use `--recurse-submodules` when you initally clone the project; e.g.
+Submodules are required to build the project. You should use `--recurse-submodules` when you initially clone the project; e.g.
 
 ```sh
 git clone https://github.com/JohnnyMorganz/luau-lsp.git --recurse-submodules
