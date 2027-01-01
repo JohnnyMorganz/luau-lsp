@@ -192,6 +192,8 @@ void WorkspaceFolder::endAutocompletion(const lsp::CompletionParams& params)
         // Take into account the current line content when inserting end
         // in case we are e.g. inside of a function call
         auto currentLineContent = document->getLine(params.position.line);
+        // Keep the indentation the editor inserted on Enter when moving the suffix to the closing line.
+        auto contentStart = std::min(currentLineContent.find_first_not_of(" \t"), currentLineContent.size());
         trim(currentLineContent);
 
         // Compute the current indentation level
@@ -228,7 +230,7 @@ void WorkspaceFolder::endAutocompletion(const lsp::CompletionParams& params)
         {
             // Insert an end/until at the current position, with a newline before it
             auto insertText = "\n" + indent + closingKeyword + currentLineContent + "\n";
-            edits.emplace_back(lsp::TextEdit{{{params.position.line, 0}, {params.position.line + 1, 0}}, insertText});
+            edits.emplace_back(lsp::TextEdit{{{params.position.line, contentStart}, {params.position.line + 1, 0}}, insertText});
             moveCursorUp = true;
         }
         else
