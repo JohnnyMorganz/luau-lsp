@@ -23,6 +23,8 @@ for Luau's generalised [require-by-string semantics](https://rfcs.luau.org/new-r
 
 To provide global type definitions for a custom environment, specify `luau-lsp.types.definitionFiles`.
 Corresponding documentation is configured using `luau-lsp.types.documentationFiles`.
+See [Definition files and documentation files](https://github.com/JohnnyMorganz/luau-lsp/blob/main/docs/definition-files.md)
+for the syntax and format of both.
 
 If you use Luau in a different environment and are interested in using the language server, or
 looking for any specific features, please get in touch!

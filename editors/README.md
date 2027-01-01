@@ -25,6 +25,8 @@ $ luau-lsp --help
 
 ## Configuring Definitions and Documentation
 
+See [Definition files and documentation files](../docs/definition-files.md) for how to write your own.
+
 You can add in built-in definitions by passing the `--definitions:@name=PATH` argument.
 The `name` should be a unique reference to the definitions file.
 This can be done multiple times:

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Documented how to write definition files and documentation files, see [docs/definition-files.md](docs/definition-files.md) ([#1718](https://github.com/JohnnyMorganz/luau-lsp/issues/1718))
+
 ### Changed
 
 - Sync to upstream Luau 0.751
