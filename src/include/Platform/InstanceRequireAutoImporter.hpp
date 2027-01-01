@@ -98,7 +98,7 @@ struct InstanceRequireResult
     std::string requirePath;                                          // e.g., "@shared/MyModule" or "./MyModule"
     std::optional<std::pair<std::string, lsp::TextEdit>> serviceEdit; // TextEdit to include a service, if necessary
     lsp::TextEdit edit;                                               // The actual text edit
-    const char* sortText;                                             // For completion sorting
+    std::string sortText;                                             // For completion sorting
 };
 
 /// Create a text edit for inserting a Roblox service import (e.g., `local Players = game:GetService("Players")`)
