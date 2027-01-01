@@ -553,7 +553,7 @@ void RobloxPlatform::updateSourceNodeMap(const std::string& sourceMapContents)
         std::cerr << "Sourcemap parsing failed, sourcemap is not loaded: " << e.what() << '\n';
         rootSourceNode = nullptr;
         sourceNodeAllocator.clear();
-        return;
+        // Continue, so that the DataModel sent by the Studio plugin is still used (e.g. when the sourcemap file is empty)
     }
 
     // Mutate with plugin info
