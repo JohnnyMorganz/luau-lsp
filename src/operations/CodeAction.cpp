@@ -138,7 +138,14 @@ void generateUnusedCodeFixes(const lsp::DocumentUri& uri, const Luau::LintWarnin
     }
 
     // Fix 2: Delete the declaration/statement
-    if (auto statement = findStatementContainingLocal(root, lint.location))
+    auto statement = findStatementContainingLocal(root, lint.location);
+
+    // Other variables declared in the same statement may still be used, so we cannot delete all of it
+    if (statement)
+        if (auto local = statement->as<Luau::AstStatLocal>(); local && local->vars.size > 1)
+            statement = nullptr;
+
+    if (statement)
     {
         lsp::CodeAction action;
         action.title = std::string("Remove unused ") + kindLabel + ": '" + name + "'";
