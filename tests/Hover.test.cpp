@@ -906,4 +906,22 @@ TEST_CASE_FIXTURE(Fixture, "includes_documentation_for_index_member_of_setmetata
     CHECK(result->contents.value.find("Documentation for prop_b.") != std::string::npos);
 }
 
+TEST_CASE_FIXTURE(Fixture, "hover_on_function_truncates_long_parameter_types_individually")
+{
+    std::string keys = "\"key_0\"";
+    for (size_t i = 1; i < 100; i++)
+        keys += " | \"key_" + std::to_string(i) + "\"";
+
+    auto uri = newDocument("foo.luau", "local function get<T>(key: " + keys + ", fallback: T, ...: number): T return fallback end");
+
+    lsp::HoverParams params;
+    params.textDocument = lsp::TextDocumentIdentifier{uri};
+    params.position = lsp::Position{0, 16};
+
+    auto result = workspace.hover(params, nullptr);
+    REQUIRE(result);
+    CHECK(result->contents.value.find("function get<T>(key: ") != std::string::npos);
+    CHECK(result->contents.value.find("... *TRUNCATED*, fallback: T, ...: number): T") != std::string::npos);
+}
+
 TEST_SUITE_END();

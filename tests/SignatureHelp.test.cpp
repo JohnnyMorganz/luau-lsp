@@ -570,4 +570,41 @@ TEST_CASE_FIXTURE(Fixture, "signature_help_highlights_param_with_intersection_ty
     CHECK(std::holds_alternative<std::vector<size_t>>(result->signatures[0].parameters->at(0).label));
 }
 
+TEST_CASE_FIXTURE(Fixture, "signature_help_truncates_long_parameter_types_individually")
+{
+    // Regression test for https://github.com/JohnnyMorganz/luau-lsp/issues/1238
+    std::string keys = "\"key_0\"";
+    for (size_t i = 1; i < 100; i++)
+        keys += " | \"key_" + std::to_string(i) + "\"";
+
+    auto uri = newDocument("foo.luau", "local function get(key: " + keys + ", fallback: number): boolean return true end\nget()");
+
+    lsp::SignatureHelpParams params;
+    params.textDocument = lsp::TextDocumentIdentifier{uri};
+    params.position = lsp::Position{1, 4};
+
+    auto result = workspace.signatureHelp(params, nullptr);
+    REQUIRE(result);
+    REQUIRE_EQ(result->signatures.size(), 1);
+
+    const auto& signature = result->signatures[0];
+    CHECK(Luau::startsWith(signature.label, "function get(key: "));
+    CHECK(endsWith(signature.label, "... *TRUNCATED*, fallback: number): boolean"));
+
+    // Both parameters must point to a range within the label, otherwise the client cannot highlight them
+    REQUIRE(signature.parameters);
+    REQUIRE_EQ(signature.parameters->size(), 2);
+    std::vector<std::string> parameterLabels;
+    for (const auto& parameter : *signature.parameters)
+    {
+        auto range = std::get_if<std::vector<size_t>>(&parameter.label);
+        REQUIRE(range);
+        REQUIRE_EQ(range->size(), 2);
+        parameterLabels.push_back(signature.label.substr(range->at(0), range->at(1) - range->at(0)));
+    }
+    CHECK(Luau::startsWith(parameterLabels[0], "key: "));
+    CHECK(endsWith(parameterLabels[0], "... *TRUNCATED*"));
+    CHECK_EQ(parameterLabels[1], "fallback: number");
+}
+
 TEST_SUITE_END();

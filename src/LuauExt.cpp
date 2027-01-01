@@ -61,6 +61,52 @@ Luau::LoadDefinitionFileResult registerDefinitions(
 
 using NameOrExpr = std::variant<std::string, Luau::AstExpr*>;
 
+// `Luau::toStringNamedFunction` shares a single `maxTypeLength` across the whole signature, and silently drops everything that comes after
+// the limit is hit. One long type is then enough to hide all of the parameters after it.
+// When that happens, rebuild the signature with the limit applied to each type separately instead.
+static std::string toStringFunctionSignature(const Luau::FunctionType& ftv, Luau::ToStringOptions& opts)
+{
+    auto signature = Luau::toStringNamedFunction("", ftv, opts);
+    if (opts.maxTypeLength == 0 || signature.size() <= opts.maxTypeLength)
+        return signature;
+
+    // There is no way to stringify only the generics, so take them from the signature of the same function without any types
+    Luau::TypePackVar emptyPack{Luau::TypePack{}};
+    Luau::FunctionType genericsOnly = ftv;
+    genericsOnly.argTypes = &emptyPack;
+    genericsOnly.retTypes = &emptyPack;
+    signature = Luau::toStringNamedFunction("", genericsOnly, opts);
+    signature = signature.substr(0, signature.find('(')) + "(";
+
+    bool first = true;
+    auto addParameter = [&](const std::string& name, const std::string& type)
+    {
+        if (!first)
+            signature += ", ";
+        first = false;
+        signature += name + ": " + type;
+    };
+
+    size_t idx = 0;
+    auto it = Luau::begin(ftv.argTypes);
+    for (; it != Luau::end(ftv.argTypes); ++it, ++idx)
+    {
+        if (idx == 0 && ftv.hasSelf && opts.hideFunctionSelfArgument)
+            continue;
+
+        bool hasName = idx < ftv.argNames.size() && ftv.argNames[idx];
+        addParameter(hasName ? ftv.argNames[idx]->name : "_", Luau::toString(*it, opts));
+    }
+
+    if (auto tail = it.tail())
+    {
+        if (auto vtp = Luau::get<Luau::VariadicTypePack>(*tail); !vtp || !vtp->hidden)
+            addParameter("...", vtp ? Luau::toString(vtp->ty, opts) : Luau::toString(*tail, opts));
+    }
+
+    return signature + "): " + toStringReturnType(ftv.retTypes, opts);
+}
+
 // Converts an FTV and function call to a nice string
 // In the format "function NAME(args): ret"
 std::string toStringNamedFunction(const Luau::ModulePtr& module, const Luau::FunctionType* ftv, const NameOrExpr nameOrFuncExpr,
@@ -74,7 +120,7 @@ std::string toStringNamedFunction(const Luau::ModulePtr& module, const Luau::Fun
     opts.hideFunctionSelfArgument = stringOpts.hideSelf;
     if (scope)
         opts.scope = *scope;
-    auto functionString = Luau::toStringNamedFunction("", *ftv, opts);
+    auto functionString = toStringFunctionSignature(*ftv, opts);
 
     // HACK: remove all instances of "_: " from the function string
     // They don't look great, maybe we should upstream this as an option?
@@ -118,7 +164,7 @@ std::string toStringNamedFunction(const Luau::ModulePtr& module, const Luau::Fun
         methodName = std::string(1, indexName->op) + indexName->index.value;
         // If we are calling this as a method ':', we should implicitly hide self, and recompute the functionString
         opts.hideFunctionSelfArgument = stringOpts.hideSelf || indexName->op == ':';
-        functionString = Luau::toStringNamedFunction("", *ftv, opts);
+        functionString = toStringFunctionSignature(*ftv, opts);
         replaceAll(functionString, "_: ", "");
         // We can try and give a temporary base name from what we can infer by the index, and then attempt to improve it with proper information
         baseName = Luau::toString(indexName->expr);
